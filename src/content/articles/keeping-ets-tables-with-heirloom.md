@@ -11,23 +11,20 @@ tags:
 I've been building [beryl][] in [Gleam][] for a while now -- it's the socket library behind [Floodgate][floodgate], my
 Fluid Framework server -- and it's turned into my crash course in OTP. One thing I keep running into is ETS. It stands
 for *Erlang Term Storage*, a name that tells you approximately nothing about why you'd want it. I think of it as a fast,
-in-memory key-value store that ships with the BEAM.
+in-memory key-value store that ships with the BEAM. A table also dies with the process that owns it, unless you plan
+for it. One process in beryl can't afford that.
 
 <!--more-->
 
 You put tuples in a table and get them back out by key. Those tuples can hold any Erlang *term*, which is Erlang's word
-for a value of any kind: a number, a string, a list, a map, even a process ID. With the default `set` table type,
-inserts and lookups are constant-time, and lots of processes can read the same table at once. They can write to it too,
-if you make the table public. A table never leaves the node it's on, though. If you want the data somewhere else, you
-have to send it there yourself.
+for a value of any kind: a number, a string, a list, or a map. Lots of processes can read the same table at once, and
+they can write to it too, if you make the table public.
 
 ## Every table has an owner
 
 The process that creates an ETS table owns it. (That's a BEAM process, not an OS process. They're much lighter, and the
 VM manages them.) When that process dies, the runtime deletes the table and everything in it. Other processes might
 still hold a reference and want to keep using it. Doesn't matter.
-
-That's usually fine, but in beryl, it presented a problem.
 
 beryl has a connection limiter. It's a single actor that decides whether a new socket connection gets in, and it tracks
 three things:
@@ -55,22 +52,23 @@ message, so it knows it just inherited something.
 Here's how beryl uses it:
 
 1. A small checkpoint manager creates an ETS table, names itself as the heir, and gives the table to the limiter.
-2. Every time the limiter lets a connection in, it writes a copy of its state to the table.
+2. Every time its state changes, the limiter writes a copy to the table.
 3. If the limiter crashes, the manager inherits the table, and the data stays in memory.
 4. The supervisor starts a new limiter, which asks the manager for the table. The manager gives it back, and the new
-   limiter reads the last checkpoint. Connections that closed in the meantime give their slots back, and the new limiter
-   monitors the ones that are still open, so it picks up where the old one left off.
+   limiter reads the last checkpoint. Then it checks each connection in the checkpoint: it frees the slot of any
+   connection that closed in the meantime and monitors the rest, so it picks up where the old one left off.
 
 This is the textbook version. Steve Vinoski describes it in [Don't Lose Your ets Tables][vinoski], which (funny enough)
-starts with a crash in code that tracked how much video each subscriber was streaming. That's a close cousin of beryl's
-limiter. The manager hands the table back with [`ets:give_away/3`][give_away], so the limiter owns the table whenever
-it's running, and the table can stay private: no other process can read or write it.
+starts with a crash in code that tracked how much video each subscriber was streaming, a close cousin of beryl's
+limiter.
 
 ## The rest is up to you
 
 The runtime only does the inheritance. The new limiter is just a new process with a new PID, and the runtime has no idea
-it's replacing the old one. So the new limiter finds the manager by its registered name and asks for the table. If the
-old limiter still has it, the manager waits until the table comes back before handing it over.
+it's replacing the old one. So the new limiter finds the manager by its registered name and asks for the table. If it
+asks before the table has come back, the manager holds the request until the `'ETS-TRANSFER'` message arrives. The
+manager hands the table over with [`ets:give_away/3`][give_away], so the limiter owns the table whenever it's running.
+That lets the table stay private: no other process can read or write it.
 
 The manager also has to survive the crash it's supposed to protect against. It runs under the same supervisor as the
 limiter, which starts the manager first and uses a `RestForOne` strategy: if the limiter crashes, only the limiter
@@ -83,7 +81,7 @@ connections die with the node, too.
 
 ## Heirloom
 
-Gleam's standard library doesn't wrap ETS. There are plenty of Gleam ETS packages ([bravo][] and several others), but
+Gleam's standard library doesn't wrap ETS. There are several Gleam ETS packages, such as [bravo][], but
 none that I found lets you name an heir, and none gives you a typed way to receive `'ETS-TRANSFER'`. I didn't want
 beryl full of untyped FFI calls, so I wrote **Heirloom** (an heir inherits an heirloom, and yes, I am very proud of this
 name). It's a small Gleam package with typed table handles, heir configuration, ownership transfers, and a way to
@@ -108,7 +106,7 @@ table, and beryl uses it to tell a fresh table from one that already holds a che
 The table's type is `heirloom.Table(String, State)`, so the compiler checks what goes in and what comes out, which ETS
 never does.
 
-Heirloom gives you the pieces, but it doesn't decide how your app recovers. It won't start an heir for you or tell you
+Like the runtime, Heirloom only gives you the pieces. It won't start an heir for you or tell you
 what to do with a table after it moves. beryl owns those decisions, and I think that's the right split.
 
 Heirloom is in the beryl repo as [`beryl_heirloom`][Heirloom], and [trellis bundles it into beryl][bundling] instead of

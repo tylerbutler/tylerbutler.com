@@ -1,6 +1,6 @@
 ---
 title: 'Phoenix Channels in a Cloudflare Durable Object'
-date: '2026-11-25T18:35:00-08:00'
+date: '2026-11-27T12:53:00-08:00'
 slug: phoenix-channels-and-cloudflare-durable-objects
 draft: true
 tags:
@@ -8,17 +8,12 @@ tags:
 - beryl
 ---
 
-In my post about [bundling Gleam dependencies with trellis](/bundling-gleam-dependencies-with-trellis/), I mentioned
-that I'd split the protocol state machine out of [beryl][beryl], my library for type-safe channels over WebSockets, so I
-could find out whether something beryl-like could run on Cloudflare Durable Objects. Spoiler alert: it can, and this is
-that future post.
-
 I've been building an outdoor multiplayer game for phones that runs on Cloudflare. Each match is a Durable Object, and
 every phone in the match keeps a WebSocket open to it.
 
 The game's connections used my own protocol. It authenticated, reconnected, and retried commands, but it had no
-heartbeat, so the server couldn't tell a quiet phone from one that had silently dropped off the network. Meanwhile,
-beryl already did all of this, and did it better.
+heartbeat, so the server couldn't tell a quiet phone from one that had silently dropped off the network.
+[beryl][beryl], my library for type-safe channels over WebSockets, already did all of this, and better.
 
 I wanted the game to speak [Phoenix Channels][channels] instead. It's the real-time messaging layer from Elixir's
 Phoenix framework, and beryl is modeled on it. One WebSocket carries many channels, each named by a topic like
@@ -32,8 +27,12 @@ OTP actors and supervisors, and a Cloudflare Worker has neither.
 
 So I pulled out the part that doesn't need them. beryl is written in [Gleam][gleam], a typed functional language that
 compiles to either Erlang or JavaScript. `beryl_protocol` is beryl's channel lifecycle with the I/O taken out, and
-unlike the rest of beryl, it compiles to both. To try it, I built [`portable_channels`][example], a small example in the
-beryl repo that hosts it in a Durable Object. It's a counter instead of a game, which makes it easier to talk about.
+unlike the rest of beryl, it compiles to both. When I wrote about [bundling it with
+trellis](/bundling-gleam-dependencies-with-trellis/), I promised a post about running it on Durable Objects. This is that
+post.
+
+I built [`portable_channels`][example], a small example in the beryl repo that hosts `beryl_protocol` in a Durable
+Object. It's a counter instead of a game, which makes it easier to talk about.
 
 (I've trimmed the code below from the example, mostly by dropping error handling and a few branches.)
 
@@ -105,8 +104,10 @@ action comes with an operation handle, and the worker hands that handle back wit
 won't let me answer a join with a reply handle.
 
 Each join also starts a new channel *generation*. When a rejoin replaces a channel, handles from the old generation go
-stale, and using one does nothing. Only the handle completes an operation. The client's `ref` and `join_ref` just label
-the reply, so a client that reuses one can't finish someone else's operation.
+stale, and using one does nothing.
+
+The client's `ref` and `join_ref` only label the reply. They can't complete an operation, so a client that reuses one
+can't finish someone else's.
 
 ## Joining a match
 
@@ -168,7 +169,8 @@ the match is hibernating, the alarm wakes the object up and the phone gets dropp
 
 Some things can't come back. If the old instance had work in flight that the new one can't finish, the core asks the
 client to rejoin, which means authorizing again and getting a fresh snapshot. If an attachment doesn't validate, the
-worker closes the socket and lets the Phoenix client reconnect.
+worker closes the socket and lets the Phoenix client reconnect. It's the same rule beryl follows on the BEAM, where
+[restarting a socket doesn't bring it back][restart]: when the server can't trust its state, the client rebuilds it.
 
 ## Retries without double counting
 
@@ -201,8 +203,9 @@ That still isn't exactly-once delivery. The worker can commit a command and then
 client to ask again. The example also keeps only 256 command records per match. Once it's full, it rejects new commands
 rather than forget old ones. A real app needs its own retention policy.
 
-If all you need is a counter, a [grow-only counter CRDT][gcounter] makes retries harmless without the command log, but
-most game commands aren't that tidy.
+If all you need is a counter, a [grow-only counter CRDT][gcounter] makes retries harmless without the command log: each
+phone sends its own running total instead of `increment`, and the object keeps the highest total it has seen from each
+phone. Most game commands aren't that tidy.
 
 ## What the counter leaves out
 
@@ -220,6 +223,8 @@ My game handles its own broadcasts and rules. `beryl_protocol` handles the chann
 The example's tests run in Cloudflare's local runtime with real hibernatable WebSockets and the official Phoenix client.
 They force the object out of memory so the restore path runs, and you don't need a Cloudflare account.
 
+## Back to the game
+
 The game's matches run on this same setup now: Roost and `beryl_protocol` in the Durable Object, the stock Phoenix
 client on the phones, and none of my homemade protocol. The game's rules are written in Gleam too, and they compile to
 JavaScript and run in the same Durable Object. If you have a frontend that already speaks Phoenix Channels and you're
@@ -236,4 +241,5 @@ curious about Cloudflare, the [example][example] is a decent place to start. Let
 [gcounter]: https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type#G-Counter_(Grow-only_Counter)
 [floodgate]: /fluid-framework-server-on-beryl/#one-action-two-clients
 [heirloom]: /keeping-ets-tables-with-heirloom/
+[restart]: /restarting-a-socket-doesnt-bring-it-back/
 [elm]: /what-if-we-applied-the-elm-architecture-to-sockets/

@@ -1,6 +1,6 @@
 ---
 title: "Restarting a socket doesn't bring it back"
-date: '2026-11-27T12:53:00-08:00'
+date: '2026-11-25T18:35:00-08:00'
 slug: restarting-a-socket-doesnt-bring-it-back
 draft: true
 tags:
@@ -8,134 +8,35 @@ tags:
 - beryl
 ---
 
-The [Heirloom post][heirloom] was about the one process in [beryl][] whose state has to survive a crash: the connection
-limiter. For the rest of beryl, losing state in a crash is fine. When a socket crashes, I *want* its state gone, and I
-want the client to build a new one. Working out which process should own which state, and what should happen when one of
-them dies, took a rewrite of beryl's runtime.
+For most of [beryl][], losing state in a crash is fine. When a socket crashes, I *want* its state gone, and I want the
+client to build a new one. That meant working out what beryl's supervisors should do when a socket dies, and the answer
+turned out to be: almost nothing.
 
 <!--more-->
 
+> [!NOTE]
+> This post assumes you know the basics of OTP, such as processes and supervisors. If you'd like a refresher, Learn You
+> Some Erlang's [Errors and Processes][lyse-errors] and [Who Supervises The Supervisors?][lyse-supervisors] cover them
+> well.
+
 "Let it crash" is the most famous advice in Erlang (for a lot of people, it's the only Erlang advice they know). When a
-process hits something it doesn't expect, it dies, and its supervisor -- a process whose job is to start other processes
-and restart them when they die -- starts a fresh copy. The fresh part is easy to skip past. A restarted process comes
-back with its initial state, and for most processes, that's what you want. For a WebSocket connection, the initial state
-is wrong.
+process hits something it doesn't expect, it dies, and its supervisor starts a fresh copy. The fresh part is easy to
+skip past. A restarted process comes back with its initial state, and for most processes, that's what you want. For a
+WebSocket connection, the initial state is wrong.
 
 I'll use the live poll from the [beryl tutorial][tutorial] as an example, since you may have played with it in [an
-earlier post][elm]. Alice and Bob both join `poll:demo` and vote. Then something goes wrong on Alice's connection. Her
-vote should still count, Bob shouldn't notice, and her browser should get back to a working connection without her
-doing anything.
+earlier post][elm]. Alice and Bob both join `poll:demo` and vote, and the poll's `store` actor records the totals. Then
+something goes wrong on Alice's connection. Her vote should still count, Bob shouldn't notice, and her browser should get
+back to a working connection without her doing anything.
 
-## One actor for everything
-
-After the [Elm Architecture redesign][elm], each beryl instance ran one runtime actor. (An actor is a process with a
-mailbox that handles one message at a time.) That actor held Alice's and Bob's socket models, the state of every channel
-they'd joined, every reply they were waiting on, and every topic subscription. Your `init` and `update` callbacks ran
-inside it.
-
-That meant beryl couldn't let a callback crash. If Alice's message handler panicked, the actor would die and take Bob's
-connection with it. So the runtime caught each panic and turned it into the smallest protocol failure it could:
-
-| Panic in | What happened |
-|---|---|
-| raw `init` | refuse the socket |
-| `join` | reject the join |
-| a topic message | close that topic |
-| `on_info` | close the whole socket |
-| a close callback | log it and keep cleaning up |
-
-This works, and OTP has a name for it: [`gen_event`][gen_event], where one manager process hosts several handlers and
-drops whichever one fails. Most OTP code uses processes to keep failures apart instead, and so does Phoenix. [Phoenix
-Channels][phoenix-channels] starts a process for each client and each topic it joins, and the process boundaries contain
-the damage. beryl copied Phoenix's API and wire format, but on the server, it handled failures differently.
-
-The shared actor had other costs, too. If Alice's callback was slow, Bob waited along with her. And the panic handling
-became part of beryl's correctness, since a bug in the rescue code was a bug for every connection.
-
-## Picking the boundaries
-
-I wrote down four options:
-
-1. Keep the shared actor.
-2. One process per socket.
-3. One process per socket, plus one per joined topic.
-4. A new process for each callback.
-
-I ruled out option 4 first. It would copy state into a short-lived process for every event and wait for the answer,
-which drags in timeouts and cancellation, and the runtime would still have to decide whether a late answer counted.
-
-beryl ended up with both 2 and 3, because it has two APIs, and each one puts state in a different place. With [raw
-dispatch][dispatch], your state is one model for the whole socket, so each socket gets a process that holds its model
-and runs the callbacks that change it. With [channels][channels], each joined topic has its own state and callbacks, so
-each joined topic gets its own process too, the way Phoenix does it.
-
-The poll uses channels, so Alice's connection now involves three processes:
-
-- Her **socket actor** owns the protocol: which topics she's joined, the replies she's waiting on, heartbeats, presence,
-  and the order of outgoing frames.
-- A **topic worker** for `poll:demo` owns her channel state and runs its callbacks: `join`, `on_message`, `on_info`, and
-  `on_terminate`.
-- A **transport process** owns her WebSocket and writes the frames.
-
-Above them sits the **router**, one actor for the whole beryl instance. It keeps the list of sockets and the topics each
-one has joined, and it sends broadcasts out to them.
-
-The poll's vote handler runs in the topic worker. This is trimmed from the tutorial, with one helper inlined:
-
-```gleam
-channel.accept(room)
-|> channel.on_decoded_message(
-  decode: poll.decode_command,
-  handle: fn(room, command, reply) {
-    case command {
-      poll.Vote(choice) ->
-        case store.vote(polls, room, choice) {
-          Ok(state) -> {
-            let #(event, payload) = encode_event(StateChanged(state))
-            channel.next(room, [
-              channel.reply_ok(reply, poll.to_json(state)),
-              channel.broadcast_from(event, payload),
-            ])
-          }
-          // ...
-        }
-      // ...
-    }
-  },
-  on_error: handle_invalid_message,
-)
-```
-
-The channel's state is `room`, the name of the poll. The application's `store` actor holds the vote totals. When Alice
-votes, her worker asks the store to record the vote, replies to her with the new totals, and broadcasts them to everyone
-else on the topic.
-
-## What one mailbox gave me for free
-
-With one actor reading one message at a time, every reply, push, and broadcast went out in the order the runtime
-produced it, and I never had to think about it. Once the work moved into separate processes, I had to decide which
-orderings beryl still promises. It comes down to two rules:
-
-- Within one topic, the order of your actions is the order on the wire. If a handler returns a reply and then a push,
-  Alice's browser sees them in that order.
-- Between two topics on the same socket, beryl promises no order, because each topic's worker runs its callbacks on its
-  own schedule.
-
-Some failures changed with the split, too. An `on_info` panic used to close Alice's whole socket, and now it closes only
-that topic. If her `poll:demo` worker stops unexpectedly, the runtime closes the topic with `phx_error` (Phoenix's error
-event for a channel), and her browser has to rejoin. Phoenix handles it the same way, and for the same reason: beryl
-can't run `on_terminate` without the channel state, and the state died with the worker.
-
-The panic handling didn't go away, either. A raw dispatch socket is one process, and if a panic killed it, every topic on
-the socket would close. So beryl still catches a panic in a topic message and closes only that topic. Channel workers
-catch their panics too, and keep the state from before the panic so `on_terminate` has something to clean up. Processes
-keep a crash on Alice's connection away from Bob, and inside a process, the rescue code decides whether Alice loses a
-topic or her whole connection.
+[In the last post][moving], I split beryl's runtime so that each connection gets its own processes. Alice's has three: a
+**socket actor** that owns the protocol, a **topic worker** for `poll:demo` that runs the channel's callbacks, and a
+**transport process** that owns her WebSocket. One **router** per beryl instance keeps track of every socket.
 
 ## Restart is not recovery
 
-With sockets and topics in their own processes, the next step seemed clear: supervise them and restart them when they
-crash. That's what supervisors are for.
+The next step seemed clear: supervise these processes and restart them when they crash. That's what supervisors are
+for.
 
 Look at what Alice's socket actor holds, though:
 
@@ -172,7 +73,7 @@ a message when the process it watches dies), so it cleans up Alice's old join ev
 
 A supervisor helps even when it never restarts anything. OTP tools can list its children, and it handles shutdown
 timeouts and kills the processes that won't stop. So beryl starts socket actors from a shared [factory
-supervisor][factory], a supervisor that starts children on demand from one template.
+supervisor][factory].
 
 The catch is that `factory_supervisor.start_child` is synchronous. The factory waits for each child to finish starting
 before it handles the next request, so every new connection on the node goes through one mailbox. If Alice's socket ran
@@ -183,12 +84,12 @@ actor returns without running any of your code. Then the transport hands the act
 request, starts monitoring the actor, adds it to its tables, and tells it to go. Only then does the actor run your `init`
 and answer the transport. The factory waits only for the quick part, and `init` runs for many connections at once.
 
-A `Booting` actor gives up after a deadline, too. If its transport dies before reaching the router, nothing else would
-tell the actor to stop, and orphans would pile up under the factory.
+A `Booting` actor gives up after a deadline. If its transport dies before reaching the router, nothing else would tell
+the actor to stop, and orphans would pile up under the factory.
 
-I set a pass mark before I benchmarked this: the factory had to keep at least 90% of the old startup throughput. At
-2,000 new connections per second, it kept up with the old design, and I couldn't measure a cost. That's one rate on one
-shared machine, though, so it doesn't tell you anything about capacity.
+I set a bar before I benchmarked this: the factory had to keep at least 90% of the old startup throughput. At 2,000 new
+connections per second, it cleared the bar with no cost I could measure. That's one rate on one shared machine, though,
+so it doesn't tell you anything about capacity.
 
 ## The guardian
 
@@ -229,8 +130,10 @@ whether or not a callback is stuck. If the socket goes first, the guardian exits
 and never looks anything up by name or socket ID, so a cleanup that runs late can't kill a newer socket that reused the
 old one's ID.
 
-The guardian is also unlinked. A link ties two processes together so that when one crashes, the other does too. Without
-one, a crash in Bob's socket can't spread through the guardian to anything else.
+The guardian uses monitors, not links. A link ties two processes together so that when one crashes, the other does too,
+so linking Bob's socket to the router would also work in reverse: a crash in his socket would take down the router and
+every other connection with it. Monitors only go one way. The router dying gets Bob's socket killed, and Bob's socket
+dying never reaches the router.
 
 A socket killed this way doesn't get its `Closed` callbacks, but the router that would have handled them is already
 gone, the presence actor cleans up through its own monitor, and the transport closes the WebSocket when it sees the
@@ -271,14 +174,13 @@ and let the client rebuild the rest. The [supervision guide][supervision] covers
 more detail.
 
 [beryl]: https://beryl.tylerbutler.com/
+[moving]: /moving-beryls-sockets-out-of-one-actor/
 [heirloom]: /keeping-ets-tables-with-heirloom/
 [elm]: /what-if-we-applied-the-elm-architecture-to-sockets/
 [floodgate]: /fluid-framework-server-on-beryl/
-[dispatch]: https://beryl.tylerbutler.com/guides/dispatch/
-[channels]: https://beryl.tylerbutler.com/guides/channels/
 [supervision]: https://beryl.tylerbutler.com/guides/supervision/
 [tutorial]: https://beryl.tylerbutler.com/tutorial/
-[gen_event]: https://www.erlang.org/doc/apps/stdlib/gen_event.html
-[phoenix-channels]: https://hexdocs.pm/phoenix/channels.html
 [phoenix-js]: https://hexdocs.pm/phoenix/js/
 [factory]: https://hexdocs.pm/gleam_otp/gleam/otp/factory_supervisor.html
+[lyse-errors]: https://learnyousomeerlang.com/errors-and-processes
+[lyse-supervisors]: https://learnyousomeerlang.com/supervisors

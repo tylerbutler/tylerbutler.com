@@ -75,7 +75,7 @@ typography:
     lineHeight: 1.2
     letterSpacing: "0.04em"
   code:
-    fontFamily: "PragmataPro, JetBrains Mono, mono"
+    fontFamily: "PragmataPro, JetBrains Mono, monospace"
     fontSize: "16px"
     fontWeight: 400
 rounded:

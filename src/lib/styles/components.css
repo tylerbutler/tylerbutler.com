@@ -16,7 +16,7 @@
   font-weight: 700;
   margin-bottom: 0.5em !important;
   font-family: var(--label-font);
-  font-size: clamp(14px, 2.5vw, 15px);
+  font-size: var(--font-size-ui);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 
@@ -126,7 +126,7 @@ table {
   border-collapse: collapse;
   margin: 1.5em 0;
   font-family: adelle, Georgia, serif;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   line-height: 1.6;
 
   & th,
@@ -223,11 +223,15 @@ table {
       100% no-repeat local,
       linear-gradient(to left, var(--ec-frm-edBg) 40%, transparent) right / 48px
       100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.5), transparent)
+      radial-gradient(
+        farthest-side at 0 50%,
+        var(--shadow-scroll-edge),
+        transparent
+      )
       left / 16px 100% no-repeat scroll,
       radial-gradient(
         farthest-side at 100% 50%,
-        rgba(0, 0, 0, 0.5),
+        var(--shadow-scroll-edge),
         transparent
       )
       right / 16px 100% no-repeat scroll var(--ec-frm-edBg) !important;

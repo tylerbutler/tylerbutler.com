@@ -17,7 +17,7 @@ const { url } = Astro.props;
     --link-preview-width: 100%;
     --link-preview-padding-inline: 1em;
     --link-preview-padding-block: 1em;
-    --link-preview-corners: 4px;
+    --link-preview-corners: var(--radius-md);
     --link-preview-description-lines: 3;
     background: var(--code-bg);
     color: var(--text);
@@ -25,19 +25,19 @@ const { url } = Astro.props;
   }
 
   .source-preview :global(.link-preview__title) {
-    font-size: 20px;
+    font-size: var(--font-size-subheading);
     font-weight: 500;
     line-height: 1.35;
   }
 
   .source-preview :global(.link-preview__domain) {
     font-family: var(--label-font);
-    font-size: 13px;
+    font-size: var(--font-size-label);
     color: var(--text-light);
   }
 
   .source-preview :global(.link-preview__description) {
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.6;
     color: var(--text);
   }

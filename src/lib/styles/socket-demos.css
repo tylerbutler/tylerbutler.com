@@ -19,7 +19,7 @@
 }
 
 .socket-demo figcaption {
-  font-size: clamp(20px, 3vw, 24px);
+  font-size: clamp(var(--font-size-subheading), 3vw, 1.5rem);
   font-weight: 600;
   line-height: 1.25;
   text-wrap: balance;
@@ -27,7 +27,7 @@
 
 .socket-demo .demo-intro {
   margin: 0.5em 0 1.25em;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .socket-demo fieldset {
@@ -45,7 +45,7 @@
   background: var(--light-bg);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .socket-demo button {
@@ -126,7 +126,7 @@
 }
 
 .socket-demo .client-heading strong {
-  font-size: 20px;
+  font-size: var(--font-size-subheading);
   font-weight: 600;
 }
 
@@ -166,7 +166,7 @@
 
 .socket-demo .client-receipt {
   margin: 12px 0 8px;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .socket-demo .client-receipt .demo-label {
@@ -220,7 +220,7 @@
 
 .socket-demo .actor-heading > span {
   color: var(--text-light);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .socket-demo .poll-tallies {

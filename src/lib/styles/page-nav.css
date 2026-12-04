@@ -10,7 +10,7 @@
 .nav-link {
   color: var(--accent);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   display: flex;
   align-items: flex-start;
   gap: 0.5em;

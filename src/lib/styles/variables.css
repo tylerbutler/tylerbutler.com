@@ -45,8 +45,11 @@
   --font-size-ui: 0.875rem; /* 14px at 16px root: nav links, alert titles, tables */
   --font-size-label: 0.8125rem; /* 13px: preview text, small buttons, permalinks, tags */
   --font-size-meta: 0.75rem; /* 12px: timestamps, fine print, tiny labels */
+  --font-size-constellation: 9px; /* fixed 9px Idlewild constellation nameplate */
   --font-size-section: clamp(1.5rem, 4vw, 1.75rem);
-  --font-size-subheading: 1.25rem;
+  --font-size-subheading: 1.25rem; /* 20px: h5, section subheadings, card titles */
+  --font-size-heading-sm: 1.125rem; /* 18px: h6, blockquotes, lead links */
+  --font-size-subtitle: clamp(1.25rem, 3.5vw, 1.625rem);
 
   /* Radii */
   --radius-sm: 3px; /* inline code, small controls, focus rings */
@@ -57,8 +60,10 @@
   --hover-wash-light: rgba(255, 255, 255, 0.1);
   --hover-wash-dark: rgba(0, 0, 0, 0.2);
 
-  /* Scene: dark-mode dim layer over the painted backdrop */
+  /* Scene & depth layers */
   --backdrop-dim: rgba(0, 0, 0, 0.4);
+  --shadow-scroll-edge: rgba(0, 0, 0, 0.5);
+  --shadow-popover: rgba(0, 0, 0, 0.8);
 
   /* Tables */
   --table-border: #ddd;

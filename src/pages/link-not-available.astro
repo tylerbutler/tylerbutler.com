@@ -7,9 +7,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   title="Link Not Available - Tyler Butler"
   description="This link is no longer available"
   headerSize="small"
+  noindex
+  excludeFromSearch
 >
   <article class="link-not-available">
-    <div class="icon">🔗💔</div>
     <h1>Link Not Available</h1>
 
     <p class="explanation">
@@ -22,26 +23,42 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <BrokenUrlDisplay />
 
     <div class="actions">
-      <a href="#" class="button primary" onclick="history.back(); return false;">← Go back</a>
-      <a href="#" class="button secondary" id="try-original-link">Try original link anyway</a>
+      <button type="button" class="button primary" id="go-back-btn">
+        <span aria-hidden="true">←</span> Go back
+      </button>
+      <a href="#" class="button secondary" id="try-original-link" rel="noopener noreferrer" hidden>
+        Try original link anyway
+      </a>
     </div>
   </article>
 </BaseLayout>
 
 <script>
-  (function () {
-    const params = new URLSearchParams(window.location.search);
-    const url = params.get("url");
+  const params = new URLSearchParams(window.location.search);
+  const rawUrl = params.get("url");
 
-    const tryOriginalLink = document.querySelector<HTMLAnchorElement>("#try-original-link");
-    if (tryOriginalLink instanceof HTMLAnchorElement) {
-      if (url) {
-        tryOriginalLink.href = url;
-      } else {
-        tryOriginalLink.style.display = "none";
-      }
+  const goBackBtn = document.querySelector<HTMLButtonElement>("#go-back-btn");
+  goBackBtn?.addEventListener("click", () => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/";
     }
-  })();
+  });
+
+  const tryOriginalLink =
+    document.querySelector<HTMLAnchorElement>("#try-original-link");
+  if (tryOriginalLink && rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        tryOriginalLink.href = parsed.href;
+        tryOriginalLink.hidden = false;
+      }
+    } catch {
+      // Ignore malformed or non-HTTP(S) URLs
+    }
+  }
 </script>
 
 <style>
@@ -60,7 +77,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   h1 {
     font-family: adelle, Georgia, serif;
-    font-size: clamp(32px, 5vw, 42px);
+    font-size: clamp(2rem, 5vw, 2.625rem);
     font-weight: 300;
     line-height: 1.2;
     color: var(--text);
@@ -68,7 +85,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .explanation {
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.6;
     color: var(--text-light);
     margin-bottom: 1em;
@@ -78,7 +95,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     text-align: left;
     max-width: 500px;
     margin: 0 auto 2em;
-    font-size: 14px;
+    font-size: var(--font-size-ui);
     line-height: 1.6;
   }
 
@@ -96,18 +113,21 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .button {
     display: inline-block;
     padding: 12px 24px;
-    font-size: 14px;
+    font-family: inherit;
+    font-size: var(--font-size-ui);
     font-weight: 500;
+    line-height: 1.4;
     text-decoration: none;
-    border-radius: 6px;
-    transition: all 0.2s ease;
+    border-radius: var(--radius-md);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    cursor: pointer;
   }
 
   .button.primary {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     border: 2px solid var(--accent);
   }
 
@@ -124,7 +144,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   .button.secondary:hover {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
   }
 
   @media (max-width: 600px) {

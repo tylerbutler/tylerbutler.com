@@ -42,13 +42,14 @@
 }
 
 /* Make sure the anchor links work properly with scroll offset */
+:is(h1, h2, h3, h4, h5, h6)[id],
 .heading-anchor {
   scroll-margin-top: 2rem;
 }
 
 /* Style for when the heading is targeted via anchor link — accent-tinted
    wash matching the alert color-mix formula (10% light, 15% dark) */
-.heading-anchor:target {
+:is(h2, h3, h4, h5, h6):target {
   background-color: color-mix(in srgb, var(--accent) 10%, transparent);
   border-radius: var(--radius-md);
   padding: 0.2em 0.4em;
@@ -56,6 +57,6 @@
   transition: background-color 0.3s ease;
 }
 
-.dark .heading-anchor:target {
+.dark :is(h2, h3, h4, h5, h6):target {
   background-color: color-mix(in srgb, var(--accent) 15%, transparent);
 }

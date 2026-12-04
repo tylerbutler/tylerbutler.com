@@ -80,8 +80,7 @@
 @media (min-width: 1200px) {
   /* Center the main site container content, independent of nav extension */
   .site-container {
-    margin-left: calc(50vw - var(--container-width) / 2);
-    margin-right: calc(50vw - var(--container-width) / 2);
+    margin-inline: auto;
   }
 
   /* Wide screen code block extension - let content dictate expansion */

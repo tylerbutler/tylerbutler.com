@@ -32,57 +32,123 @@ const { src, alt, size = 128, playCount = 3, class: className } = Astro.props;
 </div>
 
 <script>
-  import { DotLottie } from "@lottiefiles/dotlottie-web";
+  import wasmUrl from "@lottiefiles/dotlottie-web/dotlottie-player.wasm?url";
   import { attachPlayOnceObserver } from "../lib/play-once-observer";
 
+  let dotLottieModulePromise: Promise<
+    typeof import("@lottiefiles/dotlottie-web")
+  > | null = null;
+
+  function loadDotLottie() {
+    if (!dotLottieModulePromise) {
+      dotLottieModulePromise = import("@lottiefiles/dotlottie-web").then(
+        (mod) => {
+          mod.DotLottie.setWasmUrl(wasmUrl);
+          return mod;
+        },
+      );
+    }
+    return dotLottieModulePromise;
+  }
+
+  async function mountLottieIcon(el: HTMLElement, reduced: boolean) {
+    if (el.dataset.lottieMounted) return;
+    el.dataset.lottieMounted = "true";
+
+    const canvas = el.querySelector("canvas");
+    const src = el.dataset.lottieSrc;
+    if (!canvas || !src) return;
+
+    const { DotLottie } = await loadDotLottie();
+
+    const anim = new DotLottie({
+      canvas,
+      src,
+      loop: true,
+      autoplay: false,
+      renderConfig: {
+        autoResize: true,
+      },
+    });
+
+    // Reduced motion: show first frame statically.
+    if (reduced) {
+      anim.addEventListener("ready", () => {
+        anim.setFrame(0);
+        anim.stop();
+      });
+      return;
+    }
+
+    const playCount = Number.parseInt(el.dataset.lottiePlayCount ?? "3", 10);
+
+    anim.addEventListener("ready", () => {
+      attachPlayOnceObserver(
+        el,
+        {
+          resume: () => {
+            el.dataset.playing = "true";
+            anim.play();
+          },
+          play: () => {},
+          pause: () => {
+            el.dataset.playing = "false";
+            anim.pause();
+          },
+          stop: () => {
+            el.dataset.playing = "false";
+            anim.stop();
+          },
+          get isPaused() {
+            return anim.isPaused;
+          },
+          onPassComplete: (cb) => anim.addEventListener("loop", cb),
+        },
+        playCount,
+      );
+    });
+  }
+
   function initLottieIcons() {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     const els = document.querySelectorAll<HTMLElement>(
       ".lottie-icon-wrapper[data-lottie-src]:not([data-lottie-init])",
     );
+    if (els.length === 0) return;
+
+    if (!("IntersectionObserver" in window)) {
+      for (const el of els) {
+        el.dataset.lottieInit = "true";
+        void mountLottieIcon(el, reduced);
+      }
+      return;
+    }
+
+    const lazyObserver = new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          observer.unobserve(target);
+          void mountLottieIcon(target, reduced);
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
 
     for (const el of els) {
       el.dataset.lottieInit = "true";
-      const canvas = el.querySelector("canvas");
-      if (!canvas) continue;
-
-      const anim = new DotLottie({
-        canvas,
-        src: el.dataset.lottieSrc!,
-        loop: true,
-        autoplay: false,
-        renderConfig: {
-          autoResize: true,
-        },
-      });
-
-      // Reduced motion: show first frame statically.
-      if (reduced) {
-        anim.addEventListener("ready", () => {
-          anim.setFrame(0);
-          anim.stop();
-        });
-        continue;
-      }
-
-      const playCount = parseInt(el.dataset.lottiePlayCount ?? "3", 10);
-
-      anim.addEventListener("ready", () => {
-        attachPlayOnceObserver(el, {
-          resume: () => { el.dataset.playing = "true"; anim.play(); },
-          play: () => {},
-          pause: () => { el.dataset.playing = "false"; anim.pause(); },
-          stop: () => { el.dataset.playing = "false"; anim.stop(); },
-          get isPaused() { return anim.isPaused; },
-          onPassComplete: (cb) => anim.addEventListener("loop", cb),
-        }, playCount);
-      });
+      lazyObserver.observe(el);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLottieIcons);
+    document.addEventListener("DOMContentLoaded", initLottieIcons, {
+      once: true,
+    });
   } else {
     initLottieIcons();
   }

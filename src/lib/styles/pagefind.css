@@ -23,8 +23,8 @@
   --pf-border-radius: var(--radius-md);
   --pf-modal-max-width: 640px;
   --pf-modal-top: 8dvh;
-  --pf-result-title-font-size: 16px;
-  --pf-result-excerpt-font-size: 14px;
+  --pf-result-title-font-size: 1rem;
+  --pf-result-excerpt-font-size: var(--font-size-ui);
 
   --pf-error-bg: color-mix(in srgb, var(--error) 10%, var(--light-bg));
   --pf-error-border: var(--error);

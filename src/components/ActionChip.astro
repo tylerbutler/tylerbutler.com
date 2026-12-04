@@ -59,7 +59,7 @@ const { href, external = false, class: className, ...rest } = Astro.props;
   .action-chip:focus-visible {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--light-bg);
+    color: var(--on-accent);
   }
 
   /* Icons follow the label, so they invert with the fill */
@@ -75,9 +75,10 @@ const { href, external = false, class: className, ...rest } = Astro.props;
     }
   }
 
-  /* Touch: grow to a ≥40px hit area by padding, not font size */
+  /* Touch: grow to a ≥44px hit area by padding, not font size */
   @media (pointer: coarse) {
     .action-chip {
+      min-height: 44px;
       padding: 12px 16px;
     }
   }

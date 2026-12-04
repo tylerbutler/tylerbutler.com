@@ -1,5 +1,18 @@
 /* Navigation system */
 
+/* Screen reader only text (available at all viewports) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Site header navigation container */
 .site-header nav {
   text-align: center;
@@ -112,16 +125,12 @@
 
         & a {
           font-family: var(--label-font);
-          font-size: clamp(
-            10px,
-            1.4vw,
-            11px
-          ); /* Proportional font size scaling with nav width */
+          font-size: var(--font-size-meta);
           font-weight: 400;
           line-height: 1.1;
           letter-spacing: 0.04em;
           text-transform: uppercase;
-          color: white !important;
+          color: var(--nav-links);
           text-decoration: none;
           transition: color 0.2s ease;
           padding: clamp(2px, 0.4vw, 4px) clamp(1px, 0.3vw, 3px); /* Proportional padding */
@@ -141,7 +150,7 @@
           }
 
           &.active {
-            color: var(--header-accent) !important;
+            color: var(--header-accent);
             /* Use text-shadow instead of font-weight to prevent layout shift */
             text-shadow:
               0 0 0.5px currentColor,
@@ -158,58 +167,32 @@
 
   .site-header--small nav ul {
     & li a {
-      font-size: clamp(10px, 1vw, 11px) !important;
-      letter-spacing: 0.04em !important;
+      font-size: var(--font-size-meta);
+      letter-spacing: 0.04em;
       padding-block: 4px;
     }
   }
 
   /* Active state for dark theme - ensure proper contrast */
   .dark .site-header nav ul li a.active {
-    color: var(--header-accent) !important;
+    color: var(--header-accent);
     text-shadow:
       0 0 0.5px currentColor,
       0 0 0.5px currentColor;
-  }
-
-  /* Social navigation styles for sidebar - only show on large screens */
-  .social-nav-item {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-    width: 100%;
-
-    & .social-nav-container {
-      flex-direction: row !important;
-    }
-  }
-
-  /* Hide sidebar social nav on medium screens */
-  @media (max-width: 1199px) {
-    .social-nav-item {
-      display: none;
-    }
-  }
-
-  .social-nav-container {
-    display: flex;
-    flex-direction: row !important;
-    gap: 4px;
-    width: 100%;
-    justify-content: flex-start;
-    align-items: center;
   }
 
   .social-link {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    color: var(--nav-links);
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
     padding: 6px;
-    border-radius: 4px;
-    font-size: clamp(8px, 1vw, 11px);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-meta);
     letter-spacing: 0.5px;
     text-transform: uppercase;
     flex-shrink: 0;
@@ -226,43 +209,8 @@
     }
   }
 
-  .social-icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-  }
-
-  /* Screen reader only text */
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* Smaller social nav for small headers */
-  .site-header--small .social-nav-item {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-
-  .site-header--small .social-nav-container {
-    gap: 6px;
-  }
-
   .site-header--small .social-link {
     padding: 2px 4px;
-    font-size: clamp(7px, 0.8vw, 9px);
-  }
-
-  .site-header--small .social-icon {
-    width: 14px;
-    height: 14px;
   }
 }
 
@@ -292,9 +240,5 @@
     flex-wrap: wrap; /* Two centered rows instead of clipping */
     justify-content: center;
     width: 100%; /* Use full width */
-  }
-
-  .site-header--small nav a {
-    min-height: 40px;
   }
 }

@@ -51,19 +51,19 @@ const TitleTag = `h${titleLevel}` as "h2" | "h3";
       <p class="description">{project.data.description}</p>
     )}
     <div class="project-links">
-      <ActionChip href={`/projects/${project.id}`} data-tinylytics-event="project.read-more" data-tinylytics-event-value={project.id}>
-        <BookOpen class="icon" />
+      <ActionChip href={`/projects/${project.id}/`} data-tinylytics-event="project.read-more" data-tinylytics-event-value={project.id}>
+        <BookOpen class="icon" aria-hidden="true" />
         Read More
       </ActionChip>
       {project.data.url && (
         <ActionChip href={project.data.url} external data-tinylytics-event="project.url" data-tinylytics-event-value={project.id}>
-          <ExternalLink class="icon" />
+          <ExternalLink class="icon" aria-hidden="true" />
           Website
         </ActionChip>
       )}
       {project.data.github && (
         <ActionChip href={project.data.github} external data-tinylytics-event="project.github" data-tinylytics-event-value={project.id}>
-          <Github class="icon" />
+          <Github class="icon" aria-hidden="true" />
           GitHub
         </ActionChip>
       )}

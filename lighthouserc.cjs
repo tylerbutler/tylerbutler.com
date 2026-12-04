@@ -1,11 +1,8 @@
 module.exports = {
   ci: {
     collect: {
-      // Test both homepage and an article page
-      url: [
-        "http://localhost:4171/",
-        "http://localhost:4171/articles/", // Will test articles page
-      ],
+      // Test homepage, article index, and an individual page from built dist/
+      url: ["http://localhost:4173/", "http://localhost:4173/articles/"],
       numberOfRuns: 3, // Run multiple times for consistent results
       settings: {
         // Use desktop and mobile configurations
@@ -51,8 +48,8 @@ module.exports = {
       target: "temporary-public-storage",
     },
     server: {
-      command: "npm run dev",
-      port: 4171,
+      command: "pnpm serve",
+      port: 4173,
       wait: 3000,
     },
   },

@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, type TestContext, test } from "node:test";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import subsetFont from "subset-font";
 import { prepareOgAssets } from "./prepare-og-assets.ts";
 
@@ -121,7 +121,7 @@ test("prepares private fonts and renders PNGs without runtime downloads or write
   t.mock.method(fs, "mkdir", async () => {
     throw new Error("Unexpected runtime directory");
   });
-  const composite = t.mock.method<sharp.Sharp, "composite">(
+  const composite = t.mock.method<Sharp, "composite">(
     sharp.prototype,
     "composite",
   );

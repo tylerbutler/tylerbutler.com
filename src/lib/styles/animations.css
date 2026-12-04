@@ -83,9 +83,36 @@ select,
    ---------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  .tag,
+  .nav-link,
+  .article-preview,
+  .social-link,
+  .action-chip,
+  .back-to-top,
+  .back-to-top-icon,
+  .tagline-random,
+  .broken-link-tooltip,
+  .tinylytics_kudos,
+  .tinylytics_kudos::before,
+  .tinylytics_kudos::after,
+  .constellation-icon,
+  .constellation-icon svg,
+  body::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+
+  .tag:hover {
+    transform: none;
   }
 }

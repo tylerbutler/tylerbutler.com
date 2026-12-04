@@ -55,25 +55,49 @@ const initialHeadline = headlines[initialHeadlineIndex] ?? "";
   const taglineElement = document.getElementById("random-headline");
   if (taglineElement && headlines.length > 0) {
     let currentIndex = Number(largeHeader?.dataset.initialHeadlineIndex ?? 0);
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let fadeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    // Rotate headline every 60 seconds with crossfade
-    setInterval(() => {
-      // Pick a different headline
-      let newIndex;
+    const rotateHeadline = () => {
+      let newIndex: number;
       do {
         newIndex = Math.floor(Math.random() * headlines.length);
       } while (newIndex === currentIndex && headlines.length > 1);
       currentIndex = newIndex;
 
-      // Fade out
       taglineElement.classList.add("fading");
 
-      // After fade out, change text and fade in
-      setTimeout(() => {
-        taglineElement.textContent = headlines[currentIndex] + "\u00A0";
+      fadeTimeoutId = setTimeout(() => {
+        taglineElement.textContent = `${headlines[currentIndex]}\u00A0`;
         taglineElement.classList.remove("fading");
+        fadeTimeoutId = null;
       }, 300);
-    }, 60000);
+    };
+
+    const stopRotation = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      if (fadeTimeoutId !== null) {
+        clearTimeout(fadeTimeoutId);
+        fadeTimeoutId = null;
+        taglineElement.classList.remove("fading");
+      }
+    };
+
+    const syncRotation = () => {
+      if (document.hidden || reducedMotionQuery.matches) {
+        stopRotation();
+      } else if (intervalId === null) {
+        intervalId = setInterval(rotateHeadline, 60000);
+      }
+    };
+
+    syncRotation();
+    document.addEventListener("visibilitychange", syncRotation);
+    reducedMotionQuery.addEventListener("change", syncRotation);
   }
 </script>
 
@@ -125,7 +149,7 @@ const initialHeadline = headlines[initialHeadlineIndex] ?? "";
   }
 
   /* Headline rotation crossfade */
-  .tagline {
+  .tagline-random {
     transition: opacity 0.3s ease;
   }
 
@@ -138,7 +162,7 @@ const initialHeadline = headlines[initialHeadlineIndex] ?? "";
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tagline {
+    .tagline-random {
       transition: none;
     }
   }

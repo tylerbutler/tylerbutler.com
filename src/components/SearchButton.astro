@@ -2,7 +2,7 @@
 import { Icon } from "astro-icon/components";
 ---
 
-<button id="searchToggle" aria-label="Open search" aria-keyshortcuts="Meta+K Control+K">
+<button id="searchToggle" type="button" aria-label="Open search" aria-keyshortcuts="Meta+K Control+K">
   <Icon name="iconoir:search" aria-hidden="true" />
 </button>
 
@@ -39,48 +39,98 @@ import { Icon } from "astro-icon/components";
     background-color: var(--hover-wash-dark);
   }
 
-  /* Touch: ≥40px hit area (18px icon + 11px padding each side) */
+  /* Touch: ≥44px hit area (18px icon + 13px padding each side) */
   @media (pointer: coarse) {
     #searchToggle {
-      padding: 11px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 13px;
     }
   }
 </style>
 
 <script is:inline>
-  const openSearch = () => {
-    const modal = document.querySelector("pagefind-modal");
-    if (modal && "open" in modal && typeof modal.open === "function") {
-      modal.open();
-    }
-  };
+  (() => {
+    /** @type {Promise<void> | null} */
+    let pagefindLoadPromise = null;
 
-  document
-    .getElementById("searchToggle")
-    ?.addEventListener("click", openSearch);
+    const ensurePagefindLoaded = () => {
+      if (customElements.get("pagefind-modal")) {
+        return Promise.resolve();
+      }
+      if (!pagefindLoadPromise) {
+        pagefindLoadPromise = new Promise((resolve, reject) => {
+          if (
+            !document.querySelector(
+              'link[href="/pagefind/pagefind-component-ui.css"]',
+            )
+          ) {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = "/pagefind/pagefind-component-ui.css";
+            document.head.appendChild(link);
+          }
 
-  document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const isEditable =
-      target instanceof HTMLElement &&
-      (target.isContentEditable ||
-        target.matches("input, textarea, select"));
+          if (
+            !document.querySelector(
+              'script[src="/pagefind/pagefind-component-ui.js"]',
+            )
+          ) {
+            const script = document.createElement("script");
+            script.src = "/pagefind/pagefind-component-ui.js";
+            script.type = "module";
+            script.onerror = reject;
+            document.head.appendChild(script);
+          }
 
-    if (
-      !isEditable &&
-      !event.altKey &&
-      !event.shiftKey &&
-      (event.metaKey || event.ctrlKey) &&
-      event.key.toLowerCase() === "k"
-    ) {
-      event.preventDefault();
-      openSearch();
-    }
-  });
+          customElements.whenDefined("pagefind-modal").then(
+            () => resolve(),
+            reject,
+          );
+        });
+      }
+      return pagefindLoadPromise;
+    };
 
-  document.addEventListener("astro:after-swap", () => {
-    document
-      .getElementById("searchToggle")
-      ?.addEventListener("click", openSearch);
-  });
+    const openSearch = async () => {
+      try {
+        await ensurePagefindLoaded();
+        const modal = document.querySelector("pagefind-modal");
+        if (modal && "open" in modal && typeof modal.open === "function") {
+          modal.open();
+        }
+      } catch {
+        window.location.href = "/search/";
+      }
+    };
+
+    const bindSearchButton = () => {
+      const btn = document.getElementById("searchToggle");
+      btn?.removeEventListener("click", openSearch);
+      btn?.addEventListener("click", openSearch);
+    };
+
+    bindSearchButton();
+
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const isEditable =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.matches("input, textarea, select"));
+
+      if (
+        !isEditable &&
+        !event.altKey &&
+        !event.shiftKey &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        void openSearch();
+      }
+    });
+
+    document.addEventListener("astro:after-swap", bindSearchButton);
+  })();
 </script>

@@ -2,13 +2,13 @@
   "name": "tylerbutler.com",
   "version": "0.1.0",
   "private": true,
-  "homepage": "https://github.com/tylerbutler/tylerbutler.com-hugo#readme",
+  "homepage": "https://github.com/tylerbutler/tylerbutler.com#readme",
   "bugs": {
-    "url": "https://github.com/tylerbutler/tylerbutler.com-hugo/issues"
+    "url": "https://github.com/tylerbutler/tylerbutler.com/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tylerbutler/tylerbutler.com-hugo.git"
+    "url": "git+https://github.com/tylerbutler/tylerbutler.com.git"
   },
   "license": "MIT",
   "author": "Tyler Butler <tyler@tylerbutler.com>",

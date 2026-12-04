@@ -1,0 +1,63 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Page Not Found - Tyler Butler"
+  description="The page you requested could not be found."
+  headerSize="small"
+  noindex
+  excludeFromSearch
+>
+  <section class="not-found">
+    <h1>Page Not Found</h1>
+    <p class="explanation">
+      The page you are looking for does not exist, may have moved, or was removed.
+    </p>
+    <nav class="not-found-nav" aria-label="Suggested pages">
+      <a href="/" class="not-found-link">Home</a>
+      <a href="/articles/" class="not-found-link">Articles</a>
+      <a href="/notes/" class="not-found-link">Notes</a>
+      <a href="/projects/" class="not-found-link">Projects</a>
+      <a href="/search/" class="not-found-link">Search</a>
+    </nav>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    max-width: 60ch;
+    margin: 0 auto;
+    padding: 2em 0;
+  }
+
+  .explanation {
+    color: var(--text-light);
+    margin: 1em 0 2em;
+  }
+
+  .not-found-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+  }
+
+  .not-found-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    color: var(--accent);
+    font-family: var(--label-font);
+    font-size: var(--font-size-ui);
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .not-found-link:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+</style>

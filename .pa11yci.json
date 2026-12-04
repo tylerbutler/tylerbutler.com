@@ -14,11 +14,14 @@
     "http://localhost:4173/",
     "http://localhost:4173/articles/",
     "http://localhost:4173/about/",
-    "http://localhost:4173/projects/"
+    "http://localhost:4173/projects/",
+    "http://localhost:4173/colophon/",
+    "http://localhost:4173/tags/",
+    "http://localhost:4173/search/"
   ],
   "sitemap": false,
   "sitemapFind": "https://tylerbutler.com",
-  "sitemapReplace": "http://localhost:1314",
+  "sitemapReplace": "http://localhost:4173",
   "includeNotices": false,
   "includeWarnings": true,
   "reporter": "json",

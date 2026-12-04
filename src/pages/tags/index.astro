@@ -24,7 +24,7 @@ const description = "All tags used on articles across the site";
 ---
 
 <BaseLayout title={title} description={description} excludeFromSearch>
-  <main>
+  <section class="tags-page">
     <header class="page-header">
       <h1>{title}</h1>
       <p>All tags used on articles across the site</p>
@@ -38,7 +38,7 @@ const description = "All tags used on articles across the site";
         </a>
       ))}
     </div>
-  </main>
+  </section>
 </BaseLayout>
 
 <style>
@@ -51,7 +51,7 @@ const description = "All tags used on articles across the site";
   }
 
   .page-header p {
-    color: var(--text-muted);
+    color: var(--text-light);
     margin: 0;
   }
 
@@ -64,11 +64,11 @@ const description = "All tags used on articles across the site";
   .tag-item {
     display: block;
     padding: 1rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius-lg);
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, transform 0.2s ease;
   }
 
   .tag-item:hover {
@@ -83,7 +83,7 @@ const description = "All tags used on articles across the site";
   }
 
   .tag-count {
-    color: var(--text-muted);
+    color: var(--text-light);
     font-size: 0.9rem;
   }
 </style>

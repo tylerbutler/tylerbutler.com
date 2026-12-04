@@ -14,7 +14,13 @@ export interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   ogType?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  tags?: string[];
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   excludeFromSearch?: boolean;
+  preloadPagefind?: boolean;
   pagefindTitle?: string;
   containerClass?: string;
 }
@@ -27,32 +33,76 @@ const {
   ogImage = "/og/site.png",
   ogImageAlt = "Tyler Butler — Software, technology, and other curiosities",
   ogType = "website",
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  noindex = false,
+  jsonLd,
   excludeFromSearch = false,
+  preloadPagefind = false,
   pagefindTitle = title.replace(/\s+-\s+Tyler Butler$/, ""),
   containerClass,
 } = Astro.props;
 
-const pageUrl = canonicalUrl ?? Astro.url.href;
+const resolvedCanonicalUrl = noindex
+  ? undefined
+  : (canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? Astro.url).href);
+const pageUrl = resolvedCanonicalUrl ?? Astro.url.href;
 const socialImageUrl = ogImage
   ? new URL(ogImage, Astro.site ?? Astro.url).href
   : undefined;
+const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const serializeJsonLd = (data: Record<string, unknown>) =>
+  JSON.stringify(data).replace(/</g, "\\u003c");
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#323949" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f1419" media="(prefers-color-scheme: dark)">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="generator" content={Astro.generator}>
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("theme");
+          const theme =
+            saved === "dark" || saved === "light"
+              ? saved
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          const root = document.documentElement;
+          root.classList.toggle("dark", theme === "dark");
+          root.classList.toggle("light", theme !== "dark");
+          root.style.colorScheme = theme;
+        } catch {}
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description}>
+    {noindex && <meta name="robots" content="noindex, follow">}
     <meta data-pagefind-meta="title[content]" content={pagefindTitle}>
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {resolvedCanonicalUrl && <link rel="canonical" href={resolvedCanonicalUrl} />}
     <meta property="og:type" content={ogType}>
     <meta property="og:site_name" content="Tyler Butler">
     <meta property="og:title" content={title}>
     <meta property="og:description" content={description}>
     <meta property="og:url" content={pageUrl}>
+    {ogType === "article" && publishedTime && (
+      <meta property="article:published_time" content={publishedTime}>
+    )}
+    {ogType === "article" && modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime}>
+    )}
+    {ogType === "article" && (
+      <meta property="article:author" content="https://tylerbutler.com/about/">
+    )}
+    {ogType === "article" &&
+      tags.map((tag) => <meta property="article:tag" content={tag}>)}
     <meta name="twitter:title" content={title}>
     <meta name="twitter:description" content={description}>
     {socialImageUrl && (
@@ -66,6 +116,12 @@ const socialImageUrl = ogImage
         <meta name="twitter:image:alt" content={ogImageAlt}>
       </>
     )}
+    {jsonLdItems.map((item) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(item)} />
+    ))}
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+    <link rel="preconnect" href="https://p.typekit.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.tylerbutler.com" crossorigin>
     <link rel="stylesheet" href="https://use.typekit.net/zsx5vsn.css">
     <link
       rel="stylesheet"
@@ -92,10 +148,23 @@ const socialImageUrl = ogImage
     <link rel="me" href="https://bsky.app/profile/tylerbutler.bsky.social" />
     <link rel="me" href="mailto:tyler@tylerbutler.com" />
     <!-- Analytics -->
-    <Tinylytics embedCode="7vP3rWZsVnwMyLpSbFxs" kudos="custom" hits events beacon webring="avatars" />
-    <!-- Pagefind Component UI -->
-    <link href="/pagefind/pagefind-component-ui.css" rel="stylesheet" />
-    <script src="/pagefind/pagefind-component-ui.js" type="module"></script>
+    <Tinylytics
+      embedCode="7vP3rWZsVnwMyLpSbFxs"
+      min
+      ignore={import.meta.env.DEV}
+      kudos="custom"
+      hits
+      events
+      beacon
+      webring="avatars"
+    />
+    <!-- Pagefind Component UI (loaded eagerly only on /search; lazy-loaded on modal open elsewhere) -->
+    {preloadPagefind && (
+      <>
+        <link href="/pagefind/pagefind-component-ui.css" rel="stylesheet" />
+        <script src="/pagefind/pagefind-component-ui.js" type="module"></script>
+      </>
+    )}
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>

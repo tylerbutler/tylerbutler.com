@@ -54,8 +54,8 @@ const renderedByMonth = await Promise.all(
   excludeFromSearch
 >
   <section class="notes-page h-feed">
-    <nav class="archive-crumbs">
-      <a href="/notes/">Notes</a> / <span>{year}</span>
+    <nav class="archive-crumbs" aria-label="Breadcrumb">
+      <a href="/notes/">Notes</a> / <span aria-current="page">{year}</span>
     </nav>
     <h1>Notes from {year}</h1>
     <p class="archive-count">
@@ -79,7 +79,7 @@ const renderedByMonth = await Promise.all(
       ))
     }
 
-    <nav class="article-nav">
+    <nav class="article-nav" aria-label="Year navigation">
       {
         prevYear && (
           <a href={getNoteYearUrl(prevYear)} class="nav-link">
@@ -110,7 +110,7 @@ const renderedByMonth = await Promise.all(
   }
 
   .archive-crumbs {
-    font-size: 14px;
+    font-size: var(--font-size-ui);
     color: var(--text-light);
     margin-bottom: 0.5rem;
   }
@@ -126,7 +126,7 @@ const renderedByMonth = await Promise.all(
 
   .archive-count {
     color: var(--text-light);
-    font-size: 14px;
+    font-size: var(--font-size-ui);
     margin-top: 0.5rem;
   }
 
@@ -137,7 +137,7 @@ const renderedByMonth = await Promise.all(
   .archive-month h2 {
     font-size: 1.25rem;
     margin: 0 0 0.5rem;
-    border-bottom: 1px solid var(--border, #ddd);
+    border-bottom: 1px solid var(--code-border);
     padding-bottom: 0.25rem;
   }
 

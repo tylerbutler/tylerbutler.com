@@ -77,7 +77,7 @@ const relatedArticles = await Promise.all(
   <article class="article">
     <header class="article-header">
       {project.data.logo && (
-        <Image src={project.data.logo} alt={`${project.data.title} logo`} class="project-logo"/>
+        <Image src={project.data.logo} alt={`${project.data.title} logo`} class="project-logo" width={96}/>
       )}
       <h1 set:html={await formatTitle(project.data.title)} />
       <div class="article-badges">
@@ -116,13 +116,13 @@ const relatedArticles = await Promise.all(
     <div class="project-links">
       {project.data.url && (
         <ActionChip href={project.data.url} external data-tinylytics-event="project.url" data-tinylytics-event-value={project.id}>
-          <ExternalLink size={16} />
+          <ExternalLink size={16} aria-hidden="true" />
           Website
         </ActionChip>
       )}
       {project.data.github && (
         <ActionChip href={project.data.github} external data-tinylytics-event="project.github" data-tinylytics-event-value={project.id}>
-          <Github size={16} />
+          <Github size={16} aria-hidden="true" />
           GitHub
         </ActionChip>
       )}
@@ -213,11 +213,11 @@ const relatedArticles = await Promise.all(
 
   .tag:hover {
     background: var(--accent);
-    color: var(--light-bg);
+    color: var(--on-accent);
   }
 
   .article-content {
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.6;
   }
 
@@ -242,21 +242,9 @@ const relatedArticles = await Promise.all(
   }
 
   .article-content p {
-    font-size: clamp(15px, 2.5vw, 16px);
+    font-size: clamp(0.9375rem, 2.5vw, 1rem);
     line-height: 1.6;
     margin: 1em 0;
-  }
-
-  .article-content a,
-  .content-inner a:not(.tag):not(.nav-link):not(.badge):not(.blank) {
-    position: relative;
-    text-decoration: none;
-    background-image: none;
-  }
-
-  .content-inner a:not(.tag):not(.nav-link):not(.badge):not(.blank):not(#overview):hover {
-    background-size: 0% 1px;
-    background-position: 100% 0%;
   }
 
   /* Matches the card description on the projects index: body size, set apart

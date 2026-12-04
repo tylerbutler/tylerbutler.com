@@ -88,7 +88,7 @@
 @media (min-width: 1200px) {
   body:has(.article-layout.with-toc) .site-container {
     width: var(--container-width);
-    margin-left: calc((100vw - var(--container-width) - 100px) / 2);
+    margin-left: calc((100% - var(--container-width) - 100px) / 2);
     margin-right: auto;
   }
 
@@ -105,11 +105,12 @@
     position: fixed;
     top: 0; /* At viewport top - JavaScript will adjust dynamically */
     left: calc(
-      (100vw - var(--container-width) - 100px) /
+      (100% - var(--container-width) - 100px) /
       2 +
       var(--container-width)
     );
     max-height: 100vh;
+    max-height: 100dvh;
     overflow-y: auto;
     width: 250px;
     padding: 1.5em;
@@ -137,7 +138,7 @@
 
 .article h1 {
   font-family: adelle, Georgia, serif;
-  font-size: clamp(32px, 6vw, 48px);
+  font-size: clamp(2rem, 6vw, 3rem);
   font-weight: 300;
   line-height: 1.2;
   color: var(--text);
@@ -148,7 +149,7 @@
   margin: -0.25em 0 1em;
   color: var(--text-light);
   font-family: adelle, Georgia, serif;
-  font-size: clamp(20px, 3.5vw, 26px);
+  font-size: clamp(1.25rem, 3.5vw, 1.625rem);
   font-style: italic;
   line-height: 1.35;
 }
@@ -247,7 +248,7 @@
   margin: 2em 0;
   padding-top: 1.5em;
   border-top: 1px dashed var(--text-light);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   color: var(--text-light);
 }
 
@@ -257,21 +258,23 @@
   padding: 2px 6px;
   margin-right: 6px;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: var(--font-size-meta);
   color: var(--text);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   text-transform: lowercase;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .tag:hover {
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
 }
 
 .article-content {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -281,7 +284,7 @@
 
 .article-content h2 {
   margin: 2em 0 1em 0;
-  font-size: clamp(28px, 4.5vw, 36px);
+  font-size: clamp(1.75rem, 4.5vw, 2.25rem);
   font-family: adelle, Georgia, serif;
   font-weight: 300;
   line-height: 1.2;
@@ -289,7 +292,7 @@
 
 .article-content h3 {
   margin: 1.5em 0 0.8em 0;
-  font-size: clamp(24px, 4vw, 28px);
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
   font-family: adelle, Georgia, serif;
   font-weight: 300;
   line-height: 1.2;
@@ -297,7 +300,7 @@
 
 .article-content h4 {
   margin: 1.2em 0 0.6em 0;
-  font-size: clamp(20px, 3.5vw, 24px);
+  font-size: clamp(1.25rem, 3.5vw, 1.5rem);
   font-family: adelle, Georgia, serif;
   font-weight: 400;
   line-height: 1.3;
@@ -305,7 +308,7 @@
 
 .article-content h5 {
   margin: 1em 0 0.5em 0;
-  font-size: clamp(18px, 3vw, 20px);
+  font-size: clamp(1.125rem, 3vw, 1.25rem);
   font-family: adelle, Georgia, serif;
   font-weight: 400;
   line-height: 1.3;
@@ -313,30 +316,22 @@
 
 .article-content h6 {
   margin: 1em 0 0.5em 0;
-  font-size: clamp(16px, 2.5vw, 18px);
+  font-size: clamp(1rem, 2.5vw, 1.125rem);
   font-family: adelle, Georgia, serif;
   font-weight: 400;
   line-height: 1.3;
 }
 
 .article-content p {
-  font-size: clamp(15px, 2.5vw, 16px);
+  font-size: clamp(0.9375rem, 2.5vw, 1rem);
   line-height: 1.6;
   margin: 1em 0;
-}
-
-.article-content code {
-  background: var(--code-bg);
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-family: "Courier New", monospace;
-  font-size: 0.9em;
 }
 
 .article-content pre {
   background: var(--code-bg);
   padding: 1em;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   overflow-x: auto;
   margin: 1.5em 0;
 }
@@ -344,20 +339,21 @@
 .article-content pre code {
   background: none;
   padding: 0;
+  border: 0;
 }
 
 @media (max-width: 480px) {
   .article-content p {
-    font-size: 16px !important; /* Ensure mobile readability */
+    font-size: 1rem !important;
     line-height: 1.6;
   }
 
   .article h1 {
-    font-size: clamp(28px, 8vw, 40px);
+    font-size: clamp(1.75rem, 8vw, 2.5rem);
   }
 
   .article-content h2 {
-    font-size: clamp(24px, 6vw, 32px);
+    font-size: clamp(1.5rem, 6vw, 2rem);
   }
 
   .article-content h3 {

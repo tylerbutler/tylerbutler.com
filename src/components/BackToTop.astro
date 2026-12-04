@@ -3,7 +3,7 @@
 // reader back to the top. Pairs with the kudos rocket; same delight register.
 ---
 
-<button id="backToTop" aria-label="Back to top" hidden>
+<button id="backToTop" type="button" aria-label="Back to top" hidden>
   <span class="rocket" aria-hidden="true"></span>
 </button>
 
@@ -23,16 +23,19 @@
     cursor: pointer;
     padding: 0;
     opacity: 0;
+    visibility: hidden;
     transform: translateY(8px);
     pointer-events: none;
     transition:
       opacity 0.3s ease,
-      transform 0.3s ease;
+      transform 0.3s ease,
+      visibility 0.3s ease;
     z-index: 90;
   }
 
   #backToTop.visible {
     opacity: 0.85;
+    visibility: visible;
     transform: none;
     pointer-events: auto;
   }
@@ -58,13 +61,13 @@
     transition: transform 0.2s ease;
   }
 
-  #backToTop:hover .rocket {
+  #backToTop:hover .rocket::before {
     transform: rotate(-45deg) translateY(-2px);
   }
 
   @media (prefers-reduced-motion: reduce) {
     #backToTop,
-    .rocket {
+    .rocket::before {
       transition: none;
     }
   }

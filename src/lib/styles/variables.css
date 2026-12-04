@@ -8,6 +8,7 @@
 
   /* Text Colors - WCAG AA compliant with mixed harmonies */
   --accent: #96591c; /* Deep burnt orange — 5.3:1 on --light-bg, 4.8:1 on --code-bg (AA) */
+  --on-accent: #ffffff; /* High-contrast ink on --accent fills (5.7:1 on #96591c) */
   --accent-light: #a3621f; /* Slightly lighter variant */
   --accent-hover: #7d4b17; /* Links darken on hover — 6.9:1 on --light-bg */
   --nav-hover: #d4842a; /* Bright warm orange for hover on dark masthead surfaces — 5.4:1 on --dark-bg */
@@ -36,16 +37,16 @@
   --content-padding: 50.875px 0px;
   --inner-content-margins: 0px 35px;
 
-  --code-font: "PragmataPro", "JetBrains Mono", mono;
-  --code-font-size: 16px;
+  --code-font: "PragmataPro", "JetBrains Mono", monospace;
+  --code-font-size: 1rem;
   --label-font: "Lato", "Helvetica Neue", Arial, sans-serif;
 
   /* UI type scale — label roles only; body and heading sizes live in typography.css */
-  --font-size-ui: 14px; /* nav links, alert titles, tables */
-  --font-size-label: 13px; /* preview text, small buttons, permalinks, tags */
-  --font-size-meta: 12px; /* timestamps, fine print, tiny labels */
-  --font-size-section: clamp(24px, 4vw, 28px);
-  --font-size-subheading: 20px;
+  --font-size-ui: 0.875rem; /* 14px at 16px root: nav links, alert titles, tables */
+  --font-size-label: 0.8125rem; /* 13px: preview text, small buttons, permalinks, tags */
+  --font-size-meta: 0.75rem; /* 12px: timestamps, fine print, tiny labels */
+  --font-size-section: clamp(1.5rem, 4vw, 1.75rem);
+  --font-size-subheading: 1.25rem;
 
   /* Radii */
   --radius-sm: 3px; /* inline code, small controls, focus rings */
@@ -64,6 +65,13 @@
   --table-header-bg: #f5f3f0;
   --table-row-alt: #fbfaf9;
   --table-row-hover: #f7f5f2;
+
+  /* Expressive Code frame chrome (intentionally dark in both themes) */
+  --ec-frame-bg: #1f2328;
+  --ec-frame-fg: #e6e8eb;
+  --ec-frame-border: #30363d;
+  --ec-frame-muted: #7d8590;
+  --ec-frame-active-bg: #0d1117;
 }
 
 /* Dark theme variables - inspired by 2012 blog backgrounds */
@@ -76,6 +84,7 @@
   /* Dark theme text colors - warmed neutrals so the dark cabin stays the
      same paperback (was #e5e5e5/#ccc, the palette's only cold grays) */
   --accent: #d4af37; /* Keep the gold accent */
+  --on-accent: #0f1419; /* High-contrast dark ink on gold fills (9.6:1 on #d4af37) */
   --accent-light: #8b6f3a; /* Medium version for hover states */
   --accent-hover: #c4a366; /* Lighter golden for hover */
   --text: #e8e4de; /* Warm light gray — 14.6:1 on --light-bg */
@@ -109,13 +118,33 @@
   --table-row-hover: rgba(255, 255, 255, 0.1);
 }
 
-/* Override media query with our custom class-based approach */
+/* No-JS / pre-hydration OS dark-mode fallback */
 @media (prefers-color-scheme: dark) {
-  /* Only apply if no explicit theme class is set - use dark theme variables */
   :root:not(.dark):not(.light) {
+    color-scheme: dark;
+    --dark-bg: #1a2332;
+    --light-bg: #0f1419;
+    --overlay: rgba(255, 255, 255, 0.1);
+    --accent: #d4af37;
+    --on-accent: #0f1419;
+    --accent-light: #8b6f3a;
+    --accent-hover: #c4a366;
+    --text: #e8e4de;
+    --text-light: #c9c4bc;
+    --nav-links: #f0f0f0;
     --code-bg: #2d3748;
     --code-text: #e2e8f0;
     --code-border: rgba(212, 175, 55, 0.3);
+    --success: #6b9d7a;
+    --info: #6b8aaa;
+    --warning: #e69a4a;
+    --error: #d47a6a;
+    --important: #a67ab8;
+    --site-container-bg: #1a2332;
+    --table-border: #1f2937;
+    --table-header-bg: #0f1419;
+    --table-row-alt: rgba(255, 255, 255, 0.05);
+    --table-row-hover: rgba(255, 255, 255, 0.1);
   }
 }
 

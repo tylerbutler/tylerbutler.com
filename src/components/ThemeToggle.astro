@@ -2,12 +2,13 @@
 // ThemeToggle.astro - Based on official Astro theme toggle pattern
 ---
 
-<button id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false">
+<button id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
   <svg
     width="18"
     height="18"
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
+    aria-hidden="true"
   >
     <path
       class="sun"
@@ -54,89 +55,89 @@
     transition: fill 0.2s ease;
   }
 
-  :global(.dark).sun {
+  :global(.dark) .sun {
     fill: transparent;
   }
 
-  :global(.dark).moon {
+  :global(.dark) .moon {
     fill: var(--nav-links);
   }
 
   /* Ensure icon is visible in both themes */
-  :global(.dark)#themeToggle:hover {
+  :global(.dark) #themeToggle:hover {
     background-color: var(--hover-wash-dark);
   }
 
-  /* Touch: ≥40px hit area (18px icon + 11px padding each side) */
+  /* Touch: ≥44px hit area (18px icon + 13px padding each side) */
   @media (pointer: coarse) {
     #themeToggle {
-      padding: 11px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 13px;
     }
   }
 </style>
 
 <script is:inline>
-  // Initialize theme on page load
-  const theme = (() => {
-    const localStorageTheme = localStorage?.getItem("theme") ?? "";
-    if (["dark", "light"].includes(localStorageTheme)) {
-      return localStorageTheme;
+  (() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function getSavedTheme() {
+      try {
+        const saved = localStorage.getItem("theme");
+        return saved === "dark" || saved === "light" ? saved : null;
+      } catch {
+        return null;
+      }
     }
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
+
+    function resolveTheme() {
+      return getSavedTheme() ?? (mediaQuery.matches ? "dark" : "light");
     }
-    return "light";
+
+    /** @param {string} themeName @param {boolean} persist */
+    function applyTheme(themeName, persist = false) {
+      const root = document.documentElement;
+      const isDark = themeName === "dark";
+
+      root.classList.toggle("dark", isDark);
+      root.classList.toggle("light", !isDark);
+      root.style.colorScheme = isDark ? "dark" : "light";
+
+      if (persist) {
+        try {
+          localStorage.setItem("theme", themeName);
+        } catch {}
+      }
+
+      const toggle = document.getElementById("themeToggle");
+      toggle?.setAttribute("aria-pressed", String(isDark));
+      toggle?.setAttribute(
+        "aria-label",
+        isDark ? "Switch to light mode" : "Switch to dark mode",
+      );
+    }
+
+    const handleToggleClick = () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      applyTheme(isDark ? "light" : "dark", true);
+    };
+
+    const bindToggle = () => {
+      applyTheme(resolveTheme(), false);
+      const toggle = document.getElementById("themeToggle");
+      toggle?.removeEventListener("click", handleToggleClick);
+      toggle?.addEventListener("click", handleToggleClick);
+    };
+
+    bindToggle();
+
+    mediaQuery.addEventListener("change", (event) => {
+      if (!getSavedTheme()) {
+        applyTheme(event.matches ? "dark" : "light", false);
+      }
+    });
+
+    document.addEventListener("astro:after-swap", bindToggle);
   })();
-
-  // Apply theme by setting CSS classes
-  /** @param {string} themeName */
-  function applyTheme(themeName) {
-    const root = document.documentElement;
-    const isDark = themeName === "dark";
-
-    if (isDark) {
-      root.classList.add("dark");
-      root.classList.remove("light");
-      root.style.colorScheme = "dark";
-    } else {
-      root.classList.remove("dark");
-      root.classList.add("light");
-      root.style.colorScheme = "light";
-    }
-
-    localStorage.setItem("theme", themeName);
-
-    // Expose toggle state to assistive tech
-    const toggle = document.getElementById("themeToggle");
-    toggle?.setAttribute("aria-pressed", String(isDark));
-    toggle?.setAttribute(
-      "aria-label",
-      isDark ? "Switch to light mode" : "Switch to dark mode",
-    );
-  }
-
-  // Apply initial theme
-  applyTheme(theme);
-
-  // Handle theme toggle clicks
-  const handleToggleClick = () => {
-    const currentTheme = localStorage.getItem("theme") || "light";
-    const newTheme = currentTheme === "dark" ? "light" : "dark";
-    applyTheme(newTheme);
-  };
-
-  document
-    .getElementById("themeToggle")
-    ?.addEventListener("click", handleToggleClick);
-
-  // Persist theme across page navigations (for View Transitions)
-  document.addEventListener("astro:after-swap", () => {
-    const savedTheme = localStorage.getItem("theme") || "light";
-    applyTheme(savedTheme);
-
-    // Re-attach event listener after navigation
-    document
-      .getElementById("themeToggle")
-      ?.addEventListener("click", handleToggleClick);
-  });
 </script>

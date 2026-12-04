@@ -47,10 +47,10 @@ const renderedItems = await Promise.all(
   excludeFromSearch
 >
   <section class="notes-page h-feed">
-    <nav class="archive-crumbs">
+    <nav class="archive-crumbs" aria-label="Breadcrumb">
       <a href="/notes/">Notes</a> /{" "}
       <a href={getNoteYearUrl(year)}>{year}</a> /{" "}
-      <span>{monthLabel(month)}</span>
+      <span aria-current="page">{monthLabel(month)}</span>
     </nav>
     <h1>{heading}</h1>
     <p class="archive-count">
@@ -67,7 +67,7 @@ const renderedItems = await Promise.all(
       }
     </div>
 
-    <nav class="article-nav">
+    <nav class="article-nav" aria-label="Month navigation">
       {
         prev && (
           <a

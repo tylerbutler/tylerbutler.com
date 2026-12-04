@@ -1,15 +1,6 @@
-/* Import fonts with font-display optimization */
-@import "@fontsource/lato/latin-300.css";
+/* Import self-hosted Lato weights actually used on the site (400 & 700) */
 @import "@fontsource/lato/latin-400.css";
 @import "@fontsource/lato/latin-700.css";
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap");
-
-/* Declare the externally loaded Adobe Typekit family to subfont
-   so it doesn't try to analyze/subset it, and set font-display: swap. */
-@font-face {
-  font-family: "adelle";
-  font-display: swap;
-}
 
 /* Reset and base styles with typography optimization */
 * {
@@ -30,7 +21,7 @@ html {
 body {
   font-family: "adelle", "Baskerville", Georgia, serif;
   font-variant-ligatures: common-ligatures contextual;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.6;
   color: var(--text);
@@ -42,11 +33,13 @@ body {
 body::before {
   content: "";
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-image: url("/bg.jpg"); /* Fallback for older browsers */
+  inset: 0;
+  background-image: url("/bg.jpg");
+  background-image: image-set(
+    url("/bg.avif") type("image/avif"),
+    url("/bg.webp") type("image/webp"),
+    url("/bg.jpg") type("image/jpeg")
+  );
   background-size: cover;
   background-position: top center;
   background-repeat: no-repeat;
@@ -54,14 +47,22 @@ body::before {
   z-index: -2;
 }
 
+@media (min-width: 1200px) {
+  body::before {
+    background-image: url("/bg.jpg");
+    background-image: image-set(
+      url("/bg-hq.avif") type("image/avif"),
+      url("/bg-hq.webp") type("image/webp"),
+      url("/bg.jpg") type("image/jpeg")
+    );
+  }
+}
+
 /* Quiet the painted scene behind the reading sheet; dark mode deepens it. */
 body::after {
   content: "";
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   background-color: var(--backdrop-dim);
   opacity: 0.3;
   transition: opacity 0.3s ease;
@@ -71,42 +72,6 @@ body::after {
 
 .dark body::after {
   opacity: 1;
-}
-
-/* Use AVIF for supporting browsers (best compression) */
-@supports (
-    background-image: url("data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgABogQEAwgMg8f8D///8WfhwB8+ErK42A=")
-  ) {
-  body::before {
-    background-image: url("/bg.avif"); /* Standard AVIF - 250KB */
-  }
-
-  /* High-quality AVIF for large screens */
-  @media (min-width: 1200px) {
-    body::before {
-      background-image: url("/bg-hq.avif"); /* High-quality AVIF - 435KB */
-    }
-  }
-
-  /* Mobile uses gradient defined in responsive section - no override needed */
-}
-
-/* Use WebP for supporting browsers (fallback from AVIF) */
-@supports (
-    background-image: url("data:image/webp;base64,UklGRh4AAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=")
-  ) {
-  body::before {
-    background-image: url("/bg.webp"); /* Standard WebP - 274KB */
-  }
-
-  /* High-quality WebP for large screens */
-  @media (min-width: 1200px) {
-    body::before {
-      background-image: url("/bg-hq.webp"); /* High-quality WebP - 484KB */
-    }
-  }
-
-  /* Mobile uses gradient defined in responsive section - no override needed */
 }
 
 /* Accessibility improvements */
@@ -179,7 +144,6 @@ html.light {
     ) !important;
     background-size: cover !important;
     display: block !important;
-    height: 100vh !important;
     transform: none !important;
   }
 
@@ -207,11 +171,5 @@ html.light {
       rgba(15, 20, 25, 0.75) 100%
     ) !important;
     opacity: 1 !important;
-  }
-}
-
-@media (max-width: 480px) {
-  body {
-    font-size: 16px; /* Increased for better mobile readability */
   }
 }

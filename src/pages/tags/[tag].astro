@@ -56,10 +56,10 @@ const description = `All articles tagged with "${tag}"`;
 ---
 
 <BaseLayout title={title} description={description} excludeFromSearch>
-  <main>
+  <section class="tag-page">
     <header class="page-header">
       <h1>Articles tagged "{tag}"</h1>
-      <p>{articles.length}article{articles.length === 1 ? '' : 's'}found</p>
+      <p>{articles.length} article{articles.length === 1 ? "" : "s"} found</p>
     </header>
 
     <div class="articles-list">
@@ -104,7 +104,7 @@ const description = `All articles tagged with "${tag}"`;
       <a href="/tags/" class="back-link">← All Tags</a>
       <a href="/articles/" class="back-link">All Articles</a>
     </div>
-  </main>
+  </section>
 </BaseLayout>
 
 <style>
@@ -117,7 +117,7 @@ const description = `All articles tagged with "${tag}"`;
   }
 
   .page-header p {
-    color: var(--text-muted);
+    color: var(--text-light);
     margin: 0;
   }
 
@@ -128,7 +128,7 @@ const description = `All articles tagged with "${tag}"`;
   }
 
   .article-item {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--code-border);
     padding-bottom: 1.5rem;
   }
 
@@ -143,7 +143,7 @@ const description = `All articles tagged with "${tag}"`;
   }
 
   .article-item h2 a {
-    color: var(--text-primary);
+    color: var(--text);
     text-decoration: none;
   }
 
@@ -160,7 +160,7 @@ const description = `All articles tagged with "${tag}"`;
   }
 
   .article-meta time {
-    color: var(--text-muted);
+    color: var(--text-light);
     font-size: 0.9rem;
   }
 
@@ -172,12 +172,12 @@ const description = `All articles tagged with "${tag}"`;
 
   .tag {
     padding: 0.25rem 0.5rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius-sm);
     text-decoration: none;
     font-size: 0.8rem;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   }
 
   .tag:hover {
@@ -187,11 +187,11 @@ const description = `All articles tagged with "${tag}"`;
   .current-tag {
     background: var(--accent);
     border-color: var(--accent);
-    color: white;
+    color: var(--on-accent);
   }
 
   .article-excerpt {
-    color: var(--text-muted);
+    color: var(--text-light);
     margin: 0;
   }
 
@@ -200,7 +200,7 @@ const description = `All articles tagged with "${tag}"`;
     gap: 1rem;
     margin-top: 3rem;
     padding-top: 2rem;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--code-border);
   }
 
   .back-link {

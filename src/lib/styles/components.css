@@ -175,14 +175,28 @@ table {
   }
 }
 
+/* Scrollable table wrapper - preserves native table semantics for assistive tech */
+.table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1.5em 0;
+  -webkit-overflow-scrolling: touch;
+
+  & > table {
+    margin: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 /* Table responsive behavior */
 @media (max-width: 768px) {
   table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    font-size: 12px;
-    -webkit-overflow-scrolling: touch;
+    font-size: var(--font-size-meta);
 
     & th,
     & td {
@@ -226,30 +240,30 @@ table {
 .expressive-code .title,
 .expressive-code [data-title],
 .expressive-code .frame-title {
-  background-color: #1f2328 !important;
-  color: #e6e8eb !important;
-  border-bottom-color: #30363d !important;
+  background-color: var(--ec-frame-bg) !important;
+  color: var(--ec-frame-fg) !important;
+  border-bottom-color: var(--ec-frame-border) !important;
 }
 
 /* Tab bars and tabs */
 .expressive-code .tab-bar,
 .expressive-code [data-tab-bar],
 .expressive-code .tabs {
-  background-color: #1f2328 !important;
-  border-bottom-color: #30363d !important;
+  background-color: var(--ec-frame-bg) !important;
+  border-bottom-color: var(--ec-frame-border) !important;
 }
 
 .expressive-code .tab,
 .expressive-code [data-tab] {
-  color: #7d8590 !important;
+  color: var(--ec-frame-muted) !important;
   background-color: transparent !important;
 }
 
 .expressive-code .tab.active,
 .expressive-code .tab[data-active],
 .expressive-code [data-tab].active {
-  color: #e6e8eb !important;
-  background-color: #0d1117 !important;
+  color: var(--ec-frame-fg) !important;
+  background-color: var(--ec-frame-active-bg) !important;
 }
 
 .light .expressive-code .header,
@@ -260,15 +274,15 @@ table {
 .dark .expressive-code [data-header],
 .dark .expressive-code .title,
 .dark .expressive-code .frame-title {
-  background-color: #1f2328 !important;
-  color: #e6e8eb !important;
+  background-color: var(--ec-frame-bg) !important;
+  color: var(--ec-frame-fg) !important;
 }
 
 .light .expressive-code .tab-bar,
 .light .expressive-code [data-tab-bar],
 .dark .expressive-code .tab-bar,
 .dark .expressive-code [data-tab-bar] {
-  background-color: #1f2328 !important;
+  background-color: var(--ec-frame-bg) !important;
 }
 
 /* Tinylytics kudos button — shared across article and homepage contexts.
@@ -298,7 +312,7 @@ table {
 
 .tinylytics_kudos:hover:not(:disabled) {
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 

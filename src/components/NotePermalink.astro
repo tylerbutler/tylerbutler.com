@@ -10,13 +10,19 @@ interface Props {
 
 const { note, className } = Astro.props;
 const url = getNoteUrl(note);
+const dateLabel = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+}).format(note.data.date);
 ---
 
 <a
   href={url}
   class:list={["note-permalink-icon u-url", className]}
-  title="Permalink"
-  aria-label="Permalink"
+  title={`Permalink to note from ${dateLabel}`}
+  aria-label={`Permalink to note from ${dateLabel}`}
 >
   <Icon name="iconoir:link" aria-hidden="true" />
 </a>
@@ -25,9 +31,21 @@ const url = getNoteUrl(note);
   .note-permalink-icon {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    margin: -8px -4px;
     color: var(--text-light);
     line-height: 1;
     text-decoration: none;
+  }
+
+  @media (pointer: coarse) {
+    .note-permalink-icon {
+      min-width: 44px;
+      min-height: 44px;
+      margin: -14px -10px;
+    }
   }
 
   .note-permalink-icon:hover {

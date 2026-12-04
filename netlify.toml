@@ -42,6 +42,17 @@
 #   # When set to `false` external font files will be created
 #   fallbacks = true
 
+# Global HTTP security headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://tinylytics.app; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net https://fonts.tylerbutler.com; font-src 'self' https://use.typekit.net https://p.typekit.net https://fonts.tylerbutler.com data:; img-src 'self' https: data:; connect-src 'self' https://tinylytics.app https://fonts.tylerbutler.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
 # Font protection headers
 [[headers]]
   for = "/fonts/*"

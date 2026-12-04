@@ -91,6 +91,30 @@ const isOwnSite = (url: string): boolean => {
   const { host } = new URL(url, Astro.site);
   return host === "tylerbutler.com" || host.endsWith(".tylerbutler.com");
 };
+const articleUrl = new URL(
+  canonicalUrl ?? getArticleUrl(article),
+  Astro.site ?? Astro.url,
+).href;
+const articleOgImageUrl = new URL(ogImage, Astro.site ?? Astro.url).href;
+const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: articleTitle,
+  description: article.data.excerpt,
+  datePublished: article.data.date.toISOString(),
+  url: articleUrl,
+  image: articleOgImageUrl,
+  mainEntityOfPage: {
+    "@type": "WebPage",
+    "@id": articleUrl,
+  },
+  author: {
+    "@type": "Person",
+    name: "Tyler Butler",
+    url: "https://tylerbutler.com/about/",
+  },
+  ...(article.data.tags?.length ? { keywords: article.data.tags } : {}),
+};
 ---
 
 <BaseLayout
@@ -101,13 +125,16 @@ const isOwnSite = (url: string): boolean => {
   ogImage={ogImage}
   ogImageAlt={`Cover image for ${articleTitle}`}
   ogType="article"
+  publishedTime={article.data.date.toISOString()}
+  tags={article.data.tags}
+  jsonLd={articleJsonLd}
 >
   <div class="article-layout" class:list={{ 'with-toc': showTocSidebar }}>
     <article class="article" class:list={{ 'link-post': isLinkPost }}>
       <header class="article-header">
-        <h1>{await formatTitle(article.data.title)}</h1>
+        <h1 set:html={await formatTitle(article.data.title)} />
         {article.data.subtitle && (
-          <p class="article-subtitle">{await formatTitle(article.data.subtitle)}</p>
+          <p class="article-subtitle" set:html={await formatTitle(article.data.subtitle)} />
         )}
         <div class="article-meta">
           <time datetime={article.data.date.toISOString()} class="article-date">
@@ -118,7 +145,7 @@ const isOwnSite = (url: string): boolean => {
             <span class="article-via">
               via <a href={article.data.vialink} target="_blank" rel="noopener noreferrer" class="via-link">
                 {article.data.via}
-                {!isOwnSite(article.data.vialink) && <ExternalLink size={12} class="external-icon" />}
+                {!isOwnSite(article.data.vialink) && <ExternalLink size={12} class="external-icon" aria-hidden="true" />}
               </a>
             </span>
           )}
@@ -131,13 +158,13 @@ const isOwnSite = (url: string): boolean => {
           <div class="link-wrapper">
             <a href={article.data.link} target="_blank" rel="noopener noreferrer" class="external-article-link">
               Read original
-              {!isOwnSite(article.data.link) && <ExternalLink size={16} class="external-icon" />}
+              {!isOwnSite(article.data.link) && <ExternalLink size={16} class="external-icon" aria-hidden="true" />}
             </a>
             {article.data.via && article.data.vialink && (
               <cite class="link-via">
                 via <a href={article.data.vialink} target="_blank" rel="noopener noreferrer" class="via-link">
                   {article.data.via}
-                  {!isOwnSite(article.data.vialink) && <ExternalLink size={12} class="external-icon" />}
+                  {!isOwnSite(article.data.vialink) && <ExternalLink size={12} class="external-icon" aria-hidden="true" />}
                 </a>
               </cite>
             )}
@@ -177,18 +204,18 @@ const isOwnSite = (url: string): boolean => {
     )}
   </div>
 
-  <nav class="article-nav">
+  <nav class="article-nav" aria-label="Article pagination">
     {prevArticle && prevUrl && (
       <a href={prevUrl} class="nav-link">
-        <span class="nav-arrow">←</span>
-        <span class="nav-text">{await formatTitle(getArticleDisplayTitle(prevArticle))}</span>
+        <span class="nav-arrow" aria-hidden="true">←</span>
+        <span class="nav-text" set:html={await formatTitle(getArticleDisplayTitle(prevArticle))} />
       </a>
     )}
 
     {nextArticle && nextUrl && (
       <a href={nextUrl} class="nav-link nav-link-next">
-        <span class="nav-text">{await formatTitle(getArticleDisplayTitle(nextArticle))}</span>
-        <span class="nav-arrow">→</span>
+        <span class="nav-text" set:html={await formatTitle(getArticleDisplayTitle(nextArticle))} />
+        <span class="nav-arrow" aria-hidden="true">→</span>
       </a>
     )}
   </nav>

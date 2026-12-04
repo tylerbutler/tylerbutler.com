@@ -3,34 +3,75 @@
 ---
 
 <script>
-  import { computePosition, flip, shift, offset } from "@floating-ui/dom";
+  async function initBrokenLinkTooltips() {
+    const brokenLinks = document.querySelectorAll<HTMLAnchorElement>(
+      'a[data-broken="true"]',
+    );
+    if (brokenLinks.length === 0) return;
 
-  document.addEventListener("DOMContentLoaded", () => {
-    // Find all broken links and add tooltip functionality
-    const brokenLinks = document.querySelectorAll('a[data-broken="true"]');
+    const { computePosition, flip, offset, shift } = await import(
+      "@floating-ui/dom"
+    );
 
-    brokenLinks.forEach((link) => {
-      const url =
-        link.getAttribute("data-broken-url") ||
-        (link as HTMLAnchorElement).href;
+    let activeHide: (() => void) | null = null;
 
-      // Create tooltip element
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && activeHide) {
+        activeHide();
+      }
+    });
+
+    brokenLinks.forEach((link, index) => {
+      const url = link.getAttribute("data-broken-url") || link.href;
+      const tooltipId = `broken-link-tooltip-${index}`;
+
       const tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
       tooltip.className = "broken-link-tooltip";
-      tooltip.innerHTML = `
-        <div class="tooltip-content">
-          <strong>🔗 Link no longer available</strong>
-          <div class="tooltip-url">${url}</div>
-        </div>
-      `;
-      tooltip.style.display = "none";
+      tooltip.setAttribute("role", "tooltip");
+      tooltip.hidden = true;
+
+      const content = document.createElement("div");
+      content.className = "tooltip-content";
+
+      const title = document.createElement("strong");
+      title.textContent = "Link no longer available";
+
+      const urlEl = document.createElement("div");
+      urlEl.className = "tooltip-url";
+      urlEl.textContent = url;
+
+      content.append(title, urlEl);
+      tooltip.appendChild(content);
       document.body.appendChild(tooltip);
+      link.setAttribute("aria-describedby", tooltipId);
 
-      // Show tooltip on hover
-      link.addEventListener("mouseenter", async () => {
-        tooltip.style.display = "block";
+      let hideTimer: number | undefined;
 
-        // Use Floating UI to position tooltip
+      const cancelHide = () => {
+        if (hideTimer !== undefined) {
+          window.clearTimeout(hideTimer);
+          hideTimer = undefined;
+        }
+      };
+
+      const hide = () => {
+        cancelHide();
+        tooltip.hidden = true;
+        if (activeHide === hide) activeHide = null;
+      };
+
+      const scheduleHide = () => {
+        cancelHide();
+        hideTimer = window.setTimeout(hide, 120);
+      };
+
+      const show = async () => {
+        cancelHide();
+        if (activeHide && activeHide !== hide) activeHide();
+        tooltip.hidden = false;
+        activeHide = hide;
+
         const { x, y } = await computePosition(link, tooltip, {
           placement: "top",
           middleware: [offset(10), flip(), shift({ padding: 8 })],
@@ -40,13 +81,24 @@
           left: `${x}px`,
           top: `${y}px`,
         });
-      });
+      };
 
-      link.addEventListener("mouseleave", () => {
-        tooltip.style.display = "none";
-      });
+      link.addEventListener("mouseenter", show);
+      link.addEventListener("mouseleave", scheduleHide);
+      link.addEventListener("focus", show);
+      link.addEventListener("blur", scheduleHide);
+      tooltip.addEventListener("mouseenter", cancelHide);
+      tooltip.addEventListener("mouseleave", scheduleHide);
     });
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBrokenLinkTooltips, {
+      once: true,
+    });
+  } else {
+    initBrokenLinkTooltips();
+  }
 </script>
 
 <style is:global>
@@ -55,7 +107,7 @@
     padding: 12px 16px;
     background: var(--code-bg);
     color: var(--text);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     font-size: var(--font-size-label);
     line-height: 1.6;
     max-width: 320px;
@@ -67,7 +119,6 @@
     font-weight: 400;
     letter-spacing: 0.2px;
     border: 1px solid var(--code-border);
-    pointer-events: none;
   }
 
   .dark .broken-link-tooltip {

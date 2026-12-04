@@ -1,13 +1,8 @@
 ---
 /**
- * Component to include Littlefoot.js for interactive footnotes
- * This should be included in pages that contain footnotes
- *
- * Uses external script to avoid Astro's is:inline limitations
+ * Component to include Littlefoot.js for interactive footnotes.
+ * Littlefoot JS and CSS are dynamically imported only when footnotes exist on the page.
  */
-
-// Import Littlefoot CSS - Astro will process and bundle it
-import "littlefoot/dist/littlefoot.css";
 ---
 
 <!-- Custom footnote styles -->

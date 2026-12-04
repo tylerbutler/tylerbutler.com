@@ -5,7 +5,11 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
 import { getArticleDisplayTitle, getArticleUrl } from "../lib/article-utils";
 import { includeDraft } from "../lib/draft-utils";
-import { addFeedTrackingPixel } from "../lib/feed-utils";
+import {
+  addFeedTrackingPixel,
+  FEED_ITEM_LIMIT,
+  makeFeedUrlsAbsolute,
+} from "../lib/feed-utils";
 
 export async function GET(context: APIContext) {
   const site = (context.site || new URL("https://tylerbutler.com")).toString();
@@ -15,9 +19,12 @@ export async function GET(context: APIContext) {
     includeDraft(data),
   );
 
-  const sortedArticles = articles.sort(
-    (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
-  );
+  const sortedArticles = articles
+    .sort(
+      (a, b) =>
+        new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
+    )
+    .slice(0, FEED_ITEM_LIMIT);
 
   const container = await AstroContainer.create();
   container.addServerRenderer({ renderer: mdxRenderer });
@@ -35,9 +42,12 @@ export async function GET(context: APIContext) {
         url,
         title,
         content_html: addFeedTrackingPixel(
-          sanitizeHtml(html, {
-            allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
-          }),
+          makeFeedUrlsAbsolute(
+            sanitizeHtml(html, {
+              allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
+            }),
+            siteUrl,
+          ),
           path,
         ),
         summary: article.data.excerpt,

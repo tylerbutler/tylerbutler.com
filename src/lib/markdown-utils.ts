@@ -18,13 +18,12 @@ import remarkSmartypants from "remark-smartypants";
 import { unified } from "unified";
 // Load themes and grammars
 import cclGrammar from "./ccl.tmLanguage.json";
+import { rehypeWrapTables } from "./rehype-wrap-tables";
 import ayuLightJson from "./themes/ayu-light.json";
 import ayuMirageJson from "./themes/ayu-mirage.json";
-import oneDarkJson from "./themes/OneDark.json";
 
 const ayuLight = new ExpressiveCodeTheme(ayuLightJson);
 const ayuMirage = new ExpressiveCodeTheme(ayuMirageJson);
-const oneDark = new ExpressiveCodeTheme(oneDarkJson);
 
 const themes = [
   ayuLight, // light
@@ -136,6 +135,7 @@ function createMarkdownProcessor(headingLevel?: number) {
       },
     })
     .use(rehypeExpressiveCode, expressiveCodeConfig)
+    .use(rehypeWrapTables)
     .use(rehypeStringify);
 }
 

@@ -85,6 +85,27 @@ const recentArticles = await Promise.all(
 );
 
 const iconAssignments = assignIcons(recentArticles.slice(1).map((a) => a.id));
+const homeJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Tyler Butler",
+    url: "https://tylerbutler.com/",
+    description:
+      "Personal website and blog of Tyler Butler, featuring articles on technology, programming, and more.",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Tyler Butler",
+    url: "https://tylerbutler.com/",
+    sameAs: [
+      "https://github.com/tylerbutler",
+      "https://hachyderm.io/@tyler",
+      "https://bsky.app/profile/tylerbutler.bsky.social",
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -92,6 +113,7 @@ const iconAssignments = assignIcons(recentArticles.slice(1).map((a) => a.id));
   description="Personal website and blog of Tyler Butler, featuring articles on technology, programming, and more."
   headerSize="large"
   containerClass="site-container--homepage"
+  jsonLd={homeJsonLd}
   excludeFromSearch
 >
   <div class="homepage-layout">
@@ -684,7 +706,7 @@ const iconAssignments = assignIcons(recentArticles.slice(1).map((a) => a.id));
   @media (min-width: 1200px) {
     :global(.site-container--homepage) {
       width: var(--container-width);
-      margin-left: calc((100vw - var(--container-width) - 100px) / 2);
+      margin-left: calc((100% - var(--container-width) - 100px) / 2);
       margin-right: auto;
     }
 
@@ -709,6 +731,7 @@ const iconAssignments = assignIcons(recentArticles.slice(1).map((a) => a.id));
       margin: 0;
       padding: 1.5em;
       max-height: calc(100vh - 4em);
+      max-height: calc(100dvh - 4em);
       overflow-y: auto;
       background: var(--light-bg);
       border-top: 1px solid var(--accent);

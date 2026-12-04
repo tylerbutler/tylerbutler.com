@@ -76,7 +76,7 @@ const pageTitle =
     </div>
 
     {page.lastPage > 1 && (
-      <nav class="article-nav">
+      <nav class="article-nav" aria-label="Notes pagination">
         {page.url.prev && (
           <a href={page.url.prev} class="nav-link">
             <span class="nav-arrow" aria-hidden="true">←</span>

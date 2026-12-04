@@ -1,4 +1,5 @@
 import type { APIContext } from "astro";
+import { FEED_ITEM_LIMIT, makeFeedUrlsAbsolute } from "../../lib/feed-utils";
 import { publicNotes } from "../../lib/live-notes";
 import { getNoteUrl, plaintextExcerpt } from "../../lib/note-utils";
 import { cacheNotes } from "../../lib/notes-cache";
@@ -8,14 +9,14 @@ export const prerender = false;
 export async function GET(context: APIContext) {
   try {
     const site = (context.site || new URL("https://tylerbutler.com")).origin;
-    const notes = await publicNotes();
+    const notes = (await publicNotes()).slice(0, FEED_ITEM_LIMIT);
     const items = await Promise.all(
       notes.map(async (note) => {
         const url = `${site}${getNoteUrl(note)}/`;
         return {
           id: url,
           url,
-          content_html: await noteFeedHtml(note),
+          content_html: makeFeedUrlsAbsolute(await noteFeedHtml(note), site),
           content_text: plaintextExcerpt(note.body ?? "", 1000),
           date_published: note.data.date.toISOString(),
           ...(note.data.lastmod || note.data.updated

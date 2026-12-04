@@ -1,0 +1,16 @@
+{
+  "name": "Tyler Butler",
+  "short_name": "Tyler Butler",
+  "description": "Personal website, blog, and notes of Tyler Butler — a programmer's home on the web.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#323949",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import { articleRedirects } from "./src/lib/article-redirects.ts";
 import { expressiveCodeConfig } from "./src/lib/markdown-utils.ts";
 import { rehypeMarkBrokenLinks } from "./src/lib/rehype-mark-broken-links.ts";
 import { rehypeTagExternalLinks } from "./src/lib/rehype-tag-external-links.ts";
+import { rehypeWrapTables } from "./src/lib/rehype-wrap-tables.ts";
 import { viteDotLottie } from "./src/lib/vite-plugin-dotlottie.ts";
 
 const fontDownloader = () => ({
@@ -156,7 +157,12 @@ export default defineConfig({
     fontSubsetPublisher(),
     pagefindIntegration(),
     articleRedirects(),
-    sitemap(),
+    sitemap({
+      filter: (page) =>
+        !page.endsWith("/link-not-available/") &&
+        !page.endsWith("/search/") &&
+        !page.endsWith("/404/"),
+    }),
     mdx(),
     brokenLinksChecker({
       checkExternalLinks: false,
@@ -188,6 +194,7 @@ export default defineConfig({
           },
         ],
         [rehypeExpressiveCode, expressiveCodeConfig],
+        rehypeWrapTables,
         rehypeMarkBrokenLinks,
         rehypeTagExternalLinks,
       ],
@@ -210,9 +217,9 @@ export default defineConfig({
     },
     build: {
       assetsInlineLimit(filePath: string) {
-        // Never inline .lottie files — they're binary (ZIP) and should be
-        // served as separate assets with proper caching.
-        if (filePath.endsWith(".lottie")) return false;
+        // Never inline .lottie or .wasm binaries — serve them as separate cached assets.
+        if (filePath.endsWith(".lottie") || filePath.endsWith(".wasm"))
+          return false;
         return undefined; // default for everything else
       },
     },

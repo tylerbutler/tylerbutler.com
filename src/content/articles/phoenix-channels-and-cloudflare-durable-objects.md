@@ -12,7 +12,7 @@ I've been building an outdoor multiplayer game for phones that runs on Cloudflar
 every phone in the match keeps a WebSocket open to it.
 
 The game's connections used my own protocol. It authenticated, reconnected, and retried commands, but it had no
-heartbeat, so the server couldn't tell a quiet phone from one that had silently dropped off the network.
+heartbeat, so the server couldn't tell a quiet phone from one that had dropped off the network.
 [beryl][beryl], my library for type-safe channels over WebSockets, already did all of this, and better.
 
 I wanted the game to speak [Phoenix Channels][channels] instead. It's the real-time messaging layer from Elixir's
@@ -25,7 +25,7 @@ Speaking Phoenix Channels meant the phones could use the official Phoenix JavaSc
 rejoins, and reconnect backoff for me, and the server could use beryl's rules. The catch is that beryl is built out of
 OTP actors and supervisors, and a Cloudflare Worker has neither.
 
-So I pulled out the part that doesn't need them. beryl is written in [Gleam][gleam], a typed functional language that
+I pulled out the part that doesn't need them. beryl is written in [Gleam][gleam], a typed functional language that
 compiles to either Erlang or JavaScript. `beryl_protocol` is beryl's channel lifecycle with the I/O taken out, and
 unlike the rest of beryl, it compiles to both. When I wrote about [bundling it with
 trellis](/bundling-gleam-dependencies-with-trellis/), I promised a post about running it on Durable Objects. This is that
@@ -34,7 +34,7 @@ post.
 I built [`portable_channels`][example], a small example in the beryl repo that hosts `beryl_protocol` in a Durable
 Object. It's a counter instead of a game, which makes it easier to talk about.
 
-(I've trimmed the code below from the example, mostly by dropping error handling and a few branches.)
+(I've trimmed the code below from the example, dropping error handling and a few branches.)
 
 ## Durable Objects 101
 
@@ -67,12 +67,23 @@ protocol inputs:
 ```gleam
 let decoded = case incoming.event, incoming.topic {
   "phx_join", _ ->
-    protocol.Join(incoming.topic, incoming.payload, incoming.join_ref, incoming.ref)
+    protocol.Join(
+      incoming.topic,
+      incoming.payload,
+      incoming.join_reference,
+      incoming.ref,
+    )
   "phx_leave", _ ->
-    protocol.Leave(incoming.topic, incoming.join_ref, incoming.ref)
+    protocol.Leave(incoming.topic, incoming.join_reference, incoming.ref)
   "heartbeat", "phoenix" -> protocol.Heartbeat(incoming.ref)
   event, topic ->
-    protocol.Message(topic, event, incoming.payload, incoming.join_ref, incoming.ref)
+    protocol.Message(
+      topic,
+      event,
+      incoming.payload,
+      incoming.join_reference,
+      incoming.ref,
+    )
 }
 ```
 
@@ -132,8 +143,8 @@ itself is a placeholder. It compares against one shared `JOIN_TOKEN` and makes e
 real app needs to validate a real credential and work out who the user is.
 
 A successful join adds the player to the stored roster and replies with a snapshot of the game. Heartbeats get answered
-on the `phoenix` topic with the client's original `ref`. That matters, because the Phoenix client closes the socket and
-reconnects if a heartbeat goes unanswered.
+on the `phoenix` topic with the client's original `ref`. Skip that reply, and the Phoenix client closes the socket and
+reconnects.
 
 ## Waking up with amnesia
 
@@ -175,7 +186,7 @@ worker closes the socket and lets the Phoenix client reconnect. It's the same ru
 ## Retries without double counting
 
 Phones lose replies. The app sends `increment`, the worker bumps the counter and replies, and the reply goes nowhere
-because the player just walked behind a building. The client retries, and without some care, the counter goes up twice.
+because the player walked behind a building. The client retries, and without some care, the counter goes up twice.
 
 Phoenix refs can't help with that -- they only match a reply to a request on one connection. So each command includes
 its own `command_id`, and the worker stores the new counter and a record of the command in one transaction:
@@ -218,12 +229,10 @@ It's a counter, so it skips a lot:
 
 My game handles its own broadcasts and rules. `beryl_protocol` handles the channel lifecycle and nothing else.
 
-## Testing it
-
-The example's tests run in Cloudflare's local runtime with real hibernatable WebSockets and the official Phoenix client.
-They force the object out of memory so the restore path runs, and you don't need a Cloudflare account.
-
 ## Back to the game
+
+The example's tests run in Cloudflare's local runtime with real hibernatable WebSockets and the official Phoenix client,
+evicting the object from memory and firing its alarms so the restore path runs without a Cloudflare account.
 
 The game's matches run on this same setup now: Roost and `beryl_protocol` in the Durable Object, the stock Phoenix
 client on the phones, and none of my homemade protocol. The game's rules are written in Gleam too, and they compile to

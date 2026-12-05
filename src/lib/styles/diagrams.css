@@ -1,0 +1,340 @@
+/* Shared styling for themed inline SVG diagrams in articles */
+.article-diagram {
+  --flow-space: 0;
+  --diagram-surface: color-mix(in srgb, var(--code-bg) 52%, var(--light-bg));
+  --diagram-node-bg: var(--light-bg);
+  --diagram-border: color-mix(in srgb, var(--text) 22%, var(--light-bg));
+  --diagram-rule: color-mix(in srgb, var(--text) 28%, var(--light-bg));
+  --diagram-muted: var(--text-light);
+  --diagram-ink: var(--text);
+
+  /* Accent: Burnt Atmosphere (light) / Starfield Gold (dark) */
+  --diagram-accent: var(--accent);
+  --diagram-accent-bg: color-mix(in srgb, var(--accent) 11%, var(--light-bg));
+  --diagram-accent-border: color-mix(
+    in srgb,
+    var(--accent) 55%,
+    var(--light-bg)
+  );
+
+  /* Semantic instrument tints matching DESIGN.md alert formula */
+  --diagram-success: var(--success);
+  --diagram-success-ink: color-mix(in srgb, var(--success) 82%, var(--text));
+  --diagram-success-bg: color-mix(in srgb, var(--success) 10%, var(--light-bg));
+  --diagram-success-border: color-mix(
+    in srgb,
+    var(--success) 52%,
+    var(--light-bg)
+  );
+
+  --diagram-error: var(--error);
+  --diagram-error-ink: color-mix(in srgb, var(--error) 76%, var(--text));
+  --diagram-error-bg: color-mix(in srgb, var(--error) 10%, var(--light-bg));
+  --diagram-error-border: color-mix(in srgb, var(--error) 55%, var(--light-bg));
+
+  --diagram-info: var(--info);
+  --diagram-info-bg: color-mix(in srgb, var(--info) 10%, var(--light-bg));
+  --diagram-info-border: color-mix(in srgb, var(--info) 48%, var(--light-bg));
+
+  margin: 1.75em 0;
+  padding: clamp(14px, 2.8vw, 22px);
+  border: 1px solid var(--diagram-border);
+  border-radius: var(--radius-md);
+  background: var(--diagram-surface);
+  color: var(--diagram-ink);
+}
+
+.dark .article-diagram {
+  --diagram-surface: color-mix(in srgb, var(--dark-bg) 55%, var(--light-bg));
+  --diagram-node-bg: var(--light-bg);
+  --diagram-border: color-mix(in srgb, var(--text) 18%, var(--light-bg));
+  --diagram-rule: color-mix(in srgb, var(--text) 28%, var(--light-bg));
+  --diagram-accent-bg: color-mix(in srgb, var(--accent) 16%, var(--light-bg));
+  --diagram-accent-border: color-mix(
+    in srgb,
+    var(--accent) 62%,
+    var(--light-bg)
+  );
+  --diagram-success-ink: var(--success);
+  --diagram-success-bg: color-mix(in srgb, var(--success) 16%, var(--light-bg));
+  --diagram-success-border: color-mix(
+    in srgb,
+    var(--success) 58%,
+    var(--light-bg)
+  );
+  --diagram-error-ink: var(--error);
+  --diagram-error-bg: color-mix(in srgb, var(--error) 16%, var(--light-bg));
+  --diagram-error-border: color-mix(in srgb, var(--error) 62%, var(--light-bg));
+  --diagram-info-bg: color-mix(in srgb, var(--info) 16%, var(--light-bg));
+  --diagram-info-border: color-mix(in srgb, var(--info) 55%, var(--light-bg));
+}
+
+.article-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--label-font);
+}
+
+.article-diagram--single svg {
+  max-width: 580px;
+  margin-inline: auto;
+}
+
+.article-diagram figcaption {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 14%, var(--light-bg));
+  color: var(--diagram-muted);
+  font-family: var(--label-font);
+  font-size: var(--font-size-label);
+  line-height: 1.45;
+}
+
+.article-diagram figcaption code {
+  font-size: 0.92em;
+  padding: 0.08em 0.32em;
+}
+
+/* Responsive two-panel layout for comparison diagrams — single surface, hairline divider */
+.article-diagram-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+
+.article-diagram-panel {
+  min-width: 0;
+  padding: 4px 14px 4px 0;
+}
+
+.article-diagram-panel + .article-diagram-panel {
+  padding: 4px 0 4px 14px;
+  border-left: 1px solid var(--diagram-border);
+}
+
+.article-diagram-panel-title {
+  margin: 0 0 8px;
+  color: var(--diagram-ink);
+  font-family: var(--label-font);
+  font-size: var(--font-size-ui);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* Shared SVG typography & primitive classes */
+.article-diagram .d-node {
+  fill: var(--diagram-node-bg);
+  stroke: var(--diagram-rule);
+  stroke-width: 1.35;
+}
+
+.article-diagram .d-node-accent {
+  fill: var(--diagram-accent-bg);
+  stroke: var(--diagram-accent-border);
+  stroke-width: 1.5;
+}
+
+.article-diagram .d-node-success {
+  fill: var(--diagram-success-bg);
+  stroke: var(--diagram-success-border);
+  stroke-width: 1.45;
+}
+
+.article-diagram .d-node-error {
+  fill: var(--diagram-error-bg);
+  stroke: var(--diagram-error-border);
+  stroke-width: 1.45;
+}
+
+.article-diagram .d-node-info {
+  fill: var(--diagram-info-bg);
+  stroke: var(--diagram-info-border);
+  stroke-width: 1.35;
+}
+
+.article-diagram .d-node-dashed {
+  stroke-dasharray: 5 3.5;
+}
+
+.article-diagram .d-title {
+  fill: var(--diagram-ink);
+  font-family: var(--label-font);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.article-diagram .d-sub {
+  fill: var(--diagram-muted);
+  font-family: var(--label-font);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.article-diagram .d-label {
+  fill: var(--diagram-ink);
+  font-family: var(--label-font);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.article-diagram .d-code {
+  fill: var(--diagram-ink);
+  font-family: var(--code-font);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.article-diagram .d-code-accent {
+  fill: var(--diagram-accent);
+  font-family: var(--code-font);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.article-diagram .d-note {
+  fill: var(--diagram-muted);
+  font-family: var(--label-font);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.article-diagram .d-error-text {
+  fill: var(--diagram-error-ink);
+  font-family: var(--label-font);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.article-diagram .d-success-text {
+  fill: var(--diagram-success-ink);
+  font-family: var(--label-font);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.article-diagram .d-accent-text {
+  fill: var(--diagram-accent);
+  font-family: var(--label-font);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.article-diagram .d-lifeline {
+  stroke: var(--diagram-rule);
+  stroke-width: 1.4;
+}
+
+.article-diagram .d-lifeline-dead {
+  stroke: var(--diagram-border);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+
+.article-diagram .d-wire {
+  fill: none;
+  stroke: var(--diagram-ink);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-diagram .d-owner-thread {
+  fill: none;
+  stroke: var(--diagram-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-diagram .d-owner-transfer {
+  fill: none;
+  stroke: var(--diagram-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-diagram .d-step-badge {
+  fill: var(--diagram-node-bg);
+  stroke: var(--diagram-border);
+  stroke-width: 1.25;
+}
+
+.article-diagram .d-step-num {
+  fill: var(--diagram-muted);
+  font-family: var(--label-font);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-diagram .d-crash-mark {
+  stroke: var(--diagram-error);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.article-diagram .d-pill-accent {
+  fill: var(--diagram-accent-bg);
+  stroke: var(--diagram-accent-border);
+  stroke-width: 1;
+}
+
+.article-diagram .d-pill-error {
+  fill: var(--diagram-error-bg);
+  stroke: var(--diagram-error-border);
+  stroke-width: 1;
+}
+
+.article-diagram .d-pill-success {
+  fill: var(--diagram-success-bg);
+  stroke: var(--diagram-success-border);
+  stroke-width: 1;
+}
+
+.article-diagram .d-tree-branch {
+  fill: none;
+  stroke: var(--diagram-rule);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-diagram .d-cascade-arrow {
+  fill: none;
+  stroke: var(--diagram-error);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+}
+
+.article-diagram .d-order-arrow {
+  fill: none;
+  stroke: var(--diagram-muted);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+@media (max-width: 600px) {
+  .article-diagram {
+    padding: 12px 10px;
+  }
+
+  .article-diagram-split {
+    grid-template-columns: 1fr;
+  }
+
+  .article-diagram-panel {
+    padding: 4px 0 16px;
+  }
+
+  .article-diagram-panel + .article-diagram-panel {
+    padding: 16px 0 4px;
+    border-left: 0;
+    border-top: 1px solid var(--diagram-border);
+  }
+}

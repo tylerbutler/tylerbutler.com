@@ -8,13 +8,16 @@ tags:
 - beryl
 ---
 
+import HeirloomHandoffDiagram from "../../components/HeirloomHandoffDiagram.astro";
+import HeirloomSupervisorDiagram from "../../components/HeirloomSupervisorDiagram.astro";
+
 I've been building [beryl][] in [Gleam][] for a while now -- it's the socket library behind [Floodgate][floodgate], my
 Fluid Framework server -- and it's turned into my crash course in OTP. One thing I keep running into is ETS. It stands
 for *Erlang Term Storage*, a name that tells you approximately nothing about why you'd want it. I think of it as a fast,
 in-memory key-value store that ships with the BEAM. A table also dies with the process that owns it, unless you plan
 for it. One process in beryl can't afford that.
 
-<!--more-->
+{/* more */}
 
 You put tuples in a table and get them back out by key. Those tuples can hold any Erlang *term*, which is Erlang's word
 for a value of any kind: a number, a string, a list, or a map. Lots of processes can read the same table at once, and
@@ -37,7 +40,7 @@ The limiter runs under a supervisor, so if it crashes, the supervisor starts a n
 the new limiter starts with empty state. As far as it knows, nobody is connected and every IP has a full bucket.
 
 Meanwhile, every connection the old limiter let in is still open. The totals are wrong, the per-IP counts are wrong, and
-anyone who was being rate limited just got a fresh allowance. A crash in the limiter turns into a "no limits" window.
+anyone who was being rate limited gets a fresh allowance. A crash in the limiter turns into a "no limits" window.
 That's... not what you want from the thing that protects you from too many connections.
 
 I couldn't rebuild the state from anywhere else, either. The limiter *was* the source of truth. I needed that state to
@@ -47,9 +50,9 @@ outlive the process.
 
 Erlang already has an answer for this: when you create a table, you can name an **heir**. If the owner dies and the heir
 is still alive, the runtime hands the table to the heir instead of deleting it. The heir also gets an `'ETS-TRANSFER'`
-message, so it knows it just inherited something.
+message, so it knows it inherited the table.
 
-Here's how beryl uses it:
+beryl uses it in four steps:
 
 1. A small checkpoint manager creates an ETS table, names itself as the heir, and gives the table to the limiter.
 2. Every time its state changes, the limiter writes a copy to the table.
@@ -58,13 +61,15 @@ Here's how beryl uses it:
    limiter reads the last checkpoint. Then it checks each connection in the checkpoint: it frees the slot of any
    connection that closed in the meantime and monitors the rest, so it picks up where the old one left off.
 
+<HeirloomHandoffDiagram />
+
 This is the textbook version. Steve Vinoski describes it in [Don't Lose Your ets Tables][vinoski], which (funny enough)
 starts with a crash in code that tracked how much video each subscriber was streaming, a close cousin of beryl's
 limiter.
 
 ## The rest is up to you
 
-The runtime only does the inheritance. The new limiter is just a new process with a new PID, and the runtime has no idea
+The runtime only handles the inheritance. The new limiter is a fresh process with a new PID, and the runtime has no idea
 it's replacing the old one. So the new limiter finds the manager by its registered name and asks for the table. If it
 asks before the table has come back, the manager holds the request until the `'ETS-TRANSFER'` message arrives. The
 manager hands the table over with [`ets:give_away/3`][give_away], so the limiter owns the table whenever it's running.
@@ -75,6 +80,8 @@ limiter, which starts the manager first and uses a `RestForOne` strategy: if the
 restarts, but if the manager crashes, the supervisor restarts both. A manager crash does lose the counts and brings back
 the "no limits" window. The manager only creates the table and passes it back and forth, though, so it has far less code
 that can crash than the limiter does.
+
+<HeirloomSupervisorDiagram />
 
 And this is all in memory. If the node goes down, the table goes with it. For connection counts, I'm OK with that: the
 connections die with the node, too.
@@ -87,13 +94,13 @@ beryl full of untyped FFI calls, so I wrote **Heirloom** (an heir inherits an he
 name). It's a small Gleam package with typed table handles, heir configuration, ownership transfers, and a way to
 receive `'ETS-TRANSFER'` messages through a normal Gleam process selector.
 
-Here's roughly how the manager creates the table:
+The manager creates the table like this:
 
 ```gleam
 import beryl_heirloom as heirloom
 
 let spec =
-  heirloom.spec("beryl_connection_limit_state", heirloom.Set)
+  heirloom.new("beryl_connection_limit_state", heirloom.Set)
   |> heirloom.with_access(heirloom.Private)
   |> heirloom.with_heir(process.self(), False)
 
@@ -101,7 +108,8 @@ let assert Ok(table) = heirloom.create(spec)
 ```
 
 The manager names itself as the heir with `process.self()`. The `False` is data the heir gets back along with the
-table, and beryl uses it to tell a fresh table from one that already holds a checkpoint.
+table; once the limiter writes its first checkpoint, it flips that value to `True` so beryl can tell a fresh table from
+one that holds a checkpoint.
 
 The table's type is `heirloom.Table(String, State)`, so the compiler checks what goes in and what comes out, which ETS
 never does.

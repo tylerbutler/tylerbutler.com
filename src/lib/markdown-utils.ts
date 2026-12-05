@@ -175,7 +175,7 @@ function extractReferenceLinkDefinitions(markdownContent: string): string {
 function renderMdxEmbeds(markdownContent: string): string {
   return markdownContent
     .replace(/^import \{ YouTube \} from "astro-embed";\s*$/gm, "")
-    .replace(/^import SharedPollDemo from "[^"]+\.astro";\s*$/gm, "")
+    .replace(/^import [A-Za-z0-9_]+ from "[^"]+\.astro";\s*$/gm, "")
     .replace(
       /<SharedPollDemo\s*\/>/g,
       "[Try the shared poll](/what-if-we-applied-the-elm-architecture-to-sockets/#shared-poll-demo).",
@@ -214,16 +214,18 @@ export async function createHomepagePreview(
   markdownContent: string,
 ): Promise<{ html: string; isTruncated: boolean }> {
   const previewContent = renderMdxEmbeds(markdownContent);
-  const moreIndex = previewContent.indexOf("<!--more-->");
+  const moreMatch = /<!--\s*more\s*-->|\{\/\*\s*more\s*\*\/\}/.exec(
+    previewContent,
+  );
 
-  if (moreIndex === -1) {
+  if (!moreMatch) {
     // No separator, render full content
     const html = await renderMarkdownWithPipeline(previewContent, 3);
     return { html, isTruncated: false };
   }
 
   // Extract excerpt and strip all footnote markers
-  const excerpt = previewContent.substring(0, moreIndex);
+  const excerpt = previewContent.substring(0, moreMatch.index);
   const excerptWithoutFootnotes = excerpt.replace(/\[\^(\w+)\]/g, "");
 
   // Extract reference link definitions from full content and append to excerpt

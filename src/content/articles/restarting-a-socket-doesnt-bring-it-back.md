@@ -9,8 +9,8 @@ tags:
 ---
 
 For most of [beryl][], losing state in a crash is fine. When a socket crashes, I *want* its state gone, and I want the
-client to build a new one. That meant working out what beryl's supervisors should do when a socket dies, and the answer
-turned out to be: almost nothing.
+client to build a new one. That meant working out what beryl's supervisors should do when a socket dies. The answer is:
+almost nothing.
 
 <!--more-->
 
@@ -38,13 +38,13 @@ back to a working connection without her doing anything.
 The next step seemed clear: supervise these processes and restart them when they crash. That's what supervisors are
 for.
 
-Look at what Alice's socket actor holds, though:
+Alice's socket actor holds all of this, though:
 
 - the application's model for her connection,
 - the topics she has joined,
 - replies it still owes her, each tied to a `ref` her browser is waiting on,
 - heartbeat and rate-limit state,
-- presence entries, and
+- presence tracking refs, and
 - the functions it uses to write to and close her WebSocket.
 
 A supervisor can restart the process, but it can't put any of that back. A new socket actor could run `init` again,
@@ -79,7 +79,7 @@ The catch is that `factory_supervisor.start_child` is synchronous. The factory w
 before it handles the next request, so every new connection on the node goes through one mailbox. If Alice's socket ran
 `init` while it started and her `init` was slow, Bob's connection would wait behind it.
 
-So beryl admits a connection in two steps. First, the factory starts the socket actor in a `Booting` phase, and the
+beryl admits a connection in two steps. First, the factory starts the socket actor in a `Booting` phase, and the
 actor returns without running any of your code. Then the transport hands the actor to the router, which checks the
 request, starts monitoring the actor, adds it to its tables, and tells it to go. Only then does the actor run your `init`
 and answer the transport. The factory waits only for the quick part, and `init` runs for many connections at once.
@@ -96,10 +96,10 @@ so it doesn't tell you anything about capacity.
 A socket actor monitors the router, so if the router dies, the actor gets a `DOWN` message and stops. But an actor reads
 its mailbox only between callbacks. If Bob's `update` is stuck in a slow call when the router dies, his socket actor
 won't see the message. (Your `update` won't block. Someone's will.) The factory survives the router restart, so the
-factory won't stop the stuck actor either, and when `update` finally returns, the actor belongs to a router that no
-longer exists.
+factory won't stop the stuck actor either, and when `update` returns, the actor belongs to a router that no longer
+exists.
 
-So each socket actor starts a small guardian process before it runs any of your code:
+Each socket actor starts a small guardian process before it runs any of your code:
 
 ```gleam
 fn guard_socket_owner(router_pid: Pid, socket_pid: Pid) -> Nil {
@@ -135,10 +135,11 @@ so linking Bob's socket to the router would also work in reverse: a crash in his
 every other connection with it. Monitors only go one way. The router dying gets Bob's socket killed, and Bob's socket
 dying never reaches the router.
 
-A socket killed this way doesn't get its `Closed` callbacks, but the router that would have handled them is already
-gone, the presence actor cleans up through its own monitor, and the transport closes the WebSocket when it sees the
-router go down. The guardian costs one extra process and two monitors per connection, which is cheap on the BEAM. It's
-the most boring process in beryl, and I'd like to keep it that way.
+A socket killed this way skips its `Closed` and `on_terminate` callbacks, which is fine: the router that would have
+delivered any broadcasts or cleanup updates from them is already gone. The presence actor cleans up through its own
+monitor, and the transport closes the WebSocket when it sees the router go down. The guardian costs one extra process
+and two monitors per connection, which is cheap on the BEAM. It's the most boring process in beryl, and I'd like to keep
+it that way.
 
 ## What survives what
 

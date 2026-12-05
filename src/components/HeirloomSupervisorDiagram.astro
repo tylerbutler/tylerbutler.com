@@ -1,0 +1,151 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram" id="heirloom-supervisor-diagram">
+  <div class="article-diagram-split">
+    <!-- Panel 1: Limiter crashes -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">Limiter crashes</p>
+      <svg
+        viewBox="0 0 300 222"
+        role="img"
+        aria-labelledby="hs-limiter-title hs-limiter-desc"
+      >
+        <title id="hs-limiter-title">RestForOne when the limiter crashes</title>
+        <desc id="hs-limiter-desc">
+          Under a RestForOne supervisor starting the checkpoint manager first and the limiter
+          second, a limiter crash leaves the manager running with the ETS table while only the
+          limiter restarts. Connection counts survive.
+        </desc>
+
+        <defs>
+          <marker
+            id="hs-arrow-order-l"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="5.5"
+            markerHeight="5.5"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-muted)" />
+          </marker>
+        </defs>
+
+        <!-- Supervisor -->
+        <rect class="d-node-info" x="72" y="8" width="156" height="44" rx="4" />
+        <text class="d-title" x="150" y="27" text-anchor="middle">Supervisor</text>
+        <text class="d-code" x="150" y="43" text-anchor="middle">RestForOne</text>
+
+        <!-- Tree branches -->
+        <path class="d-tree-branch" d="M 150 52 V 72 M 66 72 H 234 M 66 72 V 92 M 234 72 V 92" />
+
+        <!-- Start order arrow -->
+        <line
+          class="d-order-arrow"
+          x1="129"
+          y1="118"
+          x2="168"
+          y2="118"
+          marker-end="url(#hs-arrow-order-l)"
+        />
+        <text class="d-sub" x="150" y="110" text-anchor="middle" style="font-size: 10.5px;">order</text>
+
+        <!-- Child 1: Manager (survives, holds table) -->
+        <rect class="d-node-success" x="8" y="92" width="116" height="52" rx="4" />
+        <text class="d-title" x="66" y="112" text-anchor="middle">1. Manager</text>
+        <text class="d-accent-text" x="66" y="131" text-anchor="middle">keeps ETS table</text>
+
+        <!-- Child 2: Limiter (crashes, restarts alone) -->
+        <rect class="d-node-error d-node-dashed" x="176" y="92" width="116" height="52" rx="4" />
+        <text class="d-title" x="234" y="112" text-anchor="middle">2. Limiter</text>
+        <text class="d-error-text" x="234" y="131" text-anchor="middle">restarts alone</text>
+
+        <!-- Small crash X on Limiter top-right corner -->
+        <line class="d-crash-mark" x1="284" y1="86" x2="296" y2="98" />
+        <line class="d-crash-mark" x1="296" y1="86" x2="284" y2="98" />
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-success" x="16" y="170" width="268" height="36" rx="4" />
+        <text class="d-success-text" x="150" y="192" text-anchor="middle">
+          Counts survive; limiter reclaims table
+        </text>
+      </svg>
+    </div>
+
+    <!-- Panel 2: Manager crashes -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">Manager crashes</p>
+      <svg
+        viewBox="0 0 300 222"
+        role="img"
+        aria-labelledby="hs-manager-title hs-manager-desc"
+      >
+        <title id="hs-manager-title">RestForOne when the manager crashes</title>
+        <desc id="hs-manager-desc">
+          Under a RestForOne supervisor, if the checkpoint manager crashes first, the supervisor
+          restarts both the manager and the limiter started after it. The ETS table is deleted and
+          counts reset.
+        </desc>
+
+        <defs>
+          <marker
+            id="hs-arrow-err"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-error)" />
+          </marker>
+        </defs>
+
+        <!-- Supervisor -->
+        <rect class="d-node-info" x="72" y="8" width="156" height="44" rx="4" />
+        <text class="d-title" x="150" y="27" text-anchor="middle">Supervisor</text>
+        <text class="d-code" x="150" y="43" text-anchor="middle">RestForOne</text>
+
+        <!-- Tree branches -->
+        <path class="d-tree-branch" d="M 150 52 V 72 M 66 72 H 234 M 66 72 V 92 M 234 72 V 92" />
+
+        <!-- Cascade arrow -->
+        <line
+          class="d-cascade-arrow"
+          x1="129"
+          y1="118"
+          x2="169"
+          y2="118"
+          marker-end="url(#hs-arrow-err)"
+        />
+
+        <!-- Child 1: Manager (crashes) -->
+        <rect class="d-node-error d-node-dashed" x="8" y="92" width="116" height="52" rx="4" />
+        <text class="d-title" x="66" y="112" text-anchor="middle">1. Manager</text>
+        <text class="d-error-text" x="66" y="131" text-anchor="middle">restarts</text>
+
+        <!-- Small crash X on Manager top-right corner -->
+        <line class="d-crash-mark" x1="116" y1="86" x2="128" y2="98" />
+        <line class="d-crash-mark" x1="128" y1="86" x2="116" y2="98" />
+
+        <!-- Child 2: Limiter (restarted too) -->
+        <rect class="d-node-error d-node-dashed" x="176" y="92" width="116" height="52" rx="4" />
+        <text class="d-title" x="234" y="112" text-anchor="middle">2. Limiter</text>
+        <text class="d-error-text" x="234" y="131" text-anchor="middle">restarts too</text>
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-error" x="16" y="170" width="268" height="36" rx="4" />
+        <text class="d-error-text" x="150" y="192" text-anchor="middle">
+          Counts lost; "no limits" window returns
+        </text>
+      </svg>
+    </div>
+  </div>
+
+  <figcaption>
+    <code>RestForOne</code> restarts the crashed child and every child started after it. Starting
+    the manager first isolates limiter crashes while keeping the manager small so it rarely fails.
+  </figcaption>
+</figure>

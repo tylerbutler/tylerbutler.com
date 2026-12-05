@@ -1,0 +1,189 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram article-diagram--single" id="heirloom-handoff-diagram">
+  <svg
+    viewBox="0 0 540 524"
+    role="img"
+    aria-labelledby="heirloom-handoff-title heirloom-handoff-desc"
+  >
+    <title id="heirloom-handoff-title">
+      ETS table ownership handoff across a limiter crash and restart
+    </title>
+    <desc id="heirloom-handoff-desc">
+      Sequence diagram showing two BEAM processes: Checkpoint Manager (the heir) on the left and the
+      Connection Limiter on the right. Step 1: Manager creates the private ETS table with itself as
+      heir and transfers ownership to Limiter 1 via ets:give_away/3. Step 2: Limiter 1 writes
+      checkpoints and flips heir data to True. Step 3: Limiter 1 crashes, and the BEAM runtime
+      immediately delivers the table back to the Manager with an 'ETS-TRANSFER' message so the data
+      stays in memory. Step 4: The supervisor starts Limiter 2 with a new PID, which asks the
+      Manager for the table; the Manager calls ets:give_away/3 so Limiter 2 reads the checkpoint and
+      monitors live connections.
+    </desc>
+
+    <defs>
+      <marker
+        id="hh-arrow-accent"
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6.5"
+        markerHeight="6.5"
+        orient="auto"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-accent)" />
+      </marker>
+      <marker
+        id="hh-arrow-ink"
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-ink)" />
+      </marker>
+    </defs>
+
+    <!-- Process headers -->
+    <g>
+      <rect class="d-node" x="56" y="10" width="168" height="48" rx="4" />
+      <text class="d-title" x="140" y="31" text-anchor="middle">Checkpoint Manager</text>
+      <text class="d-sub" x="140" y="48" text-anchor="middle">heir · stays alive</text>
+
+      <rect class="d-node" x="348" y="10" width="168" height="48" rx="4" />
+      <text class="d-title" x="432" y="31" text-anchor="middle">Limiter #1</text>
+      <text class="d-sub" x="432" y="48" text-anchor="middle">original PID</text>
+    </g>
+
+    <!-- Base lifelines -->
+    <!-- Manager runs continuously from top to bottom -->
+    <line class="d-lifeline" x1="140" y1="58" x2="140" y2="472" />
+    <!-- Limiter #1 runs until crash at y=214 -->
+    <line class="d-lifeline" x1="432" y1="58" x2="432" y2="214" />
+    <!-- Dead gap between Limiter #1 crash and Limiter #2 start -->
+    <line class="d-lifeline-dead" x1="432" y1="226" x2="432" y2="294" />
+    <!-- Limiter #2 runs from y=342 to bottom -->
+    <line class="d-lifeline" x1="432" y1="342" x2="432" y2="472" />
+
+    <!-- Step 1: Manager creates table and gives it to Limiter #1 -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="86" r="11" />
+      <text class="d-step-num" x="22" y="90" text-anchor="middle">1</text>
+
+      <!-- Golden ownership thread starts at table creation on Manager -->
+      <circle cx="140" cy="86" r="5" fill="var(--diagram-accent)" />
+      <text class="d-label" x="156" y="83">creates private ETS table</text>
+      <text class="d-code" x="156" y="99">heir: self(), False</text>
+
+      <!-- Ownership runs down Manager to y=126, then transfers right to Limiter #1 -->
+      <line class="d-owner-thread" x1="140" y1="86" x2="140" y2="126" />
+      <path
+        class="d-owner-thread"
+        d="M 140 126 L 421 126"
+        marker-end="url(#hh-arrow-accent)"
+      />
+      <text class="d-code-accent" x="286" y="119" text-anchor="middle">ets:give_away/3</text>
+    </g>
+
+    <!-- Step 2: Limiter #1 owns table and checkpoints -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="166" r="11" />
+      <text class="d-step-num" x="22" y="170" text-anchor="middle">2</text>
+
+      <!-- Golden ownership ribbon runs down Limiter #1 until crash -->
+      <line class="d-owner-thread" x1="432" y1="126" x2="432" y2="206" />
+
+      <text class="d-label" x="416" y="162" text-anchor="end">writes state checkpoints</text>
+      <text class="d-code" x="416" y="178" text-anchor="end">set_heir(..., True)</text>
+    </g>
+
+    <!-- Step 3: Limiter #1 crashes; BEAM transfers table back to Manager -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="238" r="11" />
+      <text class="d-step-num" x="22" y="242" text-anchor="middle">3</text>
+
+      <!-- Crash X on Limiter #1 lifeline -->
+      <rect class="d-pill-error" x="272" y="201" width="136" height="24" rx="3" />
+      <text class="d-error-text" x="340" y="217" text-anchor="middle">Limiter #1 crashes</text>
+      <line class="d-crash-mark" x1="423" y1="205" x2="441" y2="223" />
+      <line class="d-crash-mark" x1="441" y1="205" x2="423" y2="223" />
+
+      <!-- BEAM runtime transfers ownership back to Manager -->
+      <path
+        class="d-owner-transfer"
+        d="M 432 224 L 432 246 Q 432 254 424 254 L 151 254"
+        marker-end="url(#hh-arrow-accent)"
+      />
+      <text class="d-code-accent" x="286" y="247" text-anchor="middle">'ETS-TRANSFER'</text>
+      <text class="d-note" x="286" y="270" text-anchor="middle">
+        BEAM hands table to heir; data stays in memory
+      </text>
+
+      <!-- Manager holds ownership safely across the restart gap -->
+      <line class="d-owner-thread" x1="140" y1="254" x2="140" y2="420" />
+      <rect class="d-pill-accent" x="44" y="305" width="84" height="24" rx="3" />
+      <text class="d-accent-text" x="86" y="321" text-anchor="middle">holds table</text>
+    </g>
+
+    <!-- Supervisor starts Limiter #2 -->
+    <g>
+      <rect class="d-node-success d-node-dashed" x="348" y="294" width="168" height="48" rx="4" />
+      <text class="d-title" x="432" y="315" text-anchor="middle">Limiter #2</text>
+      <text class="d-sub" x="432" y="332" text-anchor="middle">new PID from supervisor</text>
+    </g>
+
+    <!-- Step 4: Limiter #2 requests table, Manager gives it back -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="388" r="11" />
+      <text class="d-step-num" x="22" y="392" text-anchor="middle">4</text>
+
+      <!-- Request arrow: Limiter #2 -> Manager -->
+      <path
+        class="d-wire"
+        d="M 432 366 L 150 366"
+        marker-end="url(#hh-arrow-ink)"
+      />
+      <text class="d-label" x="286" y="359" text-anchor="middle">asks manager for table</text>
+      <text class="d-note" x="286" y="382" text-anchor="middle">
+        waits if 'ETS-TRANSFER' hasn't arrived yet
+      </text>
+
+      <!-- Handoff arrow: Manager -> Limiter #2 -->
+      <path
+        class="d-owner-thread"
+        d="M 140 420 L 421 420"
+        marker-end="url(#hh-arrow-accent)"
+      />
+      <text class="d-code-accent" x="286" y="413" text-anchor="middle">ets:give_away/3</text>
+
+      <!-- Ownership continues on Limiter #2 -->
+      <line class="d-owner-thread" x1="432" y1="420" x2="432" y2="472" />
+      <text class="d-label" x="416" y="447" text-anchor="end">reads last checkpoint</text>
+      <text class="d-sub" x="416" y="463" text-anchor="end">prunes closed sockets, monitors rest</text>
+    </g>
+
+    <!-- Subtle legend -->
+    <g transform="translate(0, 488)">
+      <line x1="20" y1="0" x2="520" y2="0" stroke="var(--diagram-border)" stroke-width="1" />
+
+      <line class="d-owner-thread" x1="56" y1="20" x2="82" y2="20" />
+      <text class="d-sub" x="90" y="24">owns ETS table</text>
+
+      <line class="d-owner-transfer" x1="206" y1="20" x2="234" y2="20" />
+      <text class="d-sub" x="242" y="24">BEAM heir transfer</text>
+
+      <line class="d-crash-mark" x1="382" y1="15" x2="392" y2="25" />
+      <line class="d-crash-mark" x1="392" y1="15" x2="382" y2="25" />
+      <text class="d-sub" x="400" y="24">process crash</text>
+    </g>
+  </svg>
+
+  <figcaption>
+    Table ownership follows the highlighted path across a limiter crash. The limiter process dies
+    and restarts with a new PID, while the ETS table stays alive in memory with the checkpoint
+    manager until the replacement claims it.
+  </figcaption>
+</figure>

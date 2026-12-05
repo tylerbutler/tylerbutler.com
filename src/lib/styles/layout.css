@@ -37,6 +37,32 @@
   margin-top: var(--flow-space, 1em);
 }
 
+/* Keep list items tighter than paragraph flow spacing */
+.article-content li {
+  --flow-space: 0.35em;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.article-content li + li {
+  margin-top: var(--flow-space);
+}
+
+.article-content li > p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.article-content li > p + p {
+  margin-top: 0.75em;
+}
+
+.article-content li > ul,
+.article-content li > ol {
+  margin-top: var(--flow-space);
+  margin-bottom: 0;
+}
+
 /* Headings: very tight spacing with stronger preference for following content */
 .article-content h2 {
   --flow-space: 1.1em;

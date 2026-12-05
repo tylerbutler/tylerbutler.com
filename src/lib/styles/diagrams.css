@@ -33,8 +33,10 @@
   --diagram-error-border: color-mix(in srgb, var(--error) 55%, var(--light-bg));
 
   --diagram-info: var(--info);
+  --diagram-info-ink: color-mix(in srgb, var(--info) 80%, var(--text));
   --diagram-info-bg: color-mix(in srgb, var(--info) 10%, var(--light-bg));
   --diagram-info-border: color-mix(in srgb, var(--info) 48%, var(--light-bg));
+  --diagram-band-bg: color-mix(in srgb, var(--text) 5%, var(--light-bg));
 
   margin: 1.75em 0;
   padding: clamp(14px, 2.8vw, 22px);
@@ -65,8 +67,10 @@
   --diagram-error-ink: var(--error);
   --diagram-error-bg: color-mix(in srgb, var(--error) 16%, var(--light-bg));
   --diagram-error-border: color-mix(in srgb, var(--error) 62%, var(--light-bg));
+  --diagram-info-ink: var(--info);
   --diagram-info-bg: color-mix(in srgb, var(--info) 16%, var(--light-bg));
   --diagram-info-border: color-mix(in srgb, var(--info) 55%, var(--light-bg));
+  --diagram-band-bg: color-mix(in srgb, var(--text) 6%, var(--light-bg));
 }
 
 .article-diagram svg {
@@ -192,6 +196,51 @@
   font-family: var(--code-font);
   font-size: 12.5px;
   font-weight: 400;
+}
+
+.article-diagram .d-code-title {
+  fill: var(--diagram-ink);
+  font-family: var(--code-font);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.article-diagram .d-kicker {
+  fill: var(--diagram-accent);
+  font-family: var(--label-font);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.article-diagram .d-info-text {
+  fill: var(--diagram-info-ink);
+  font-family: var(--label-font);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.article-diagram .d-sleep-band {
+  fill: var(--diagram-band-bg);
+  stroke: var(--diagram-border);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.article-diagram .d-monitor-line {
+  fill: none;
+  stroke: var(--diagram-muted);
+  stroke-width: 1.35;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+}
+
+.article-diagram .d-kill-arrow {
+  fill: none;
+  stroke: var(--diagram-error);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .article-diagram .d-note {

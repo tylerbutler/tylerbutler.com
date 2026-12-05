@@ -1,0 +1,206 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram" id="socket-isolation-diagram">
+  <div class="article-diagram-split">
+    <!-- Panel 1: Before (one shared runtime actor) -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">Before: one shared actor</p>
+      <svg
+        viewBox="0 0 320 278"
+        role="img"
+        aria-labelledby="si-before-title si-before-desc"
+      >
+        <title id="si-before-title">Before: one shared runtime actor for all sockets</title>
+        <desc id="si-before-desc">
+          Alice and Bob's WebSockets both feed into a single runtime actor with one shared mailbox
+          holding all state and running all callbacks. A panic or slow callback in Alice's poll
+          handler blocks or kills Bob's connection too.
+        </desc>
+
+        <defs>
+          <marker
+            id="si-arrow-ink-l"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="5.5"
+            markerHeight="5.5"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-ink)" />
+          </marker>
+          <marker
+            id="si-arrow-err"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-error)" />
+          </marker>
+        </defs>
+
+        <!-- Client WebSockets -->
+        <rect class="d-node" x="14" y="8" width="120" height="38" rx="4" />
+        <text class="d-title" x="74" y="25" text-anchor="middle" style="font-size: 13px;">Alice</text>
+        <text class="d-sub" x="74" y="40" text-anchor="middle">WebSocket</text>
+
+        <rect class="d-node" x="186" y="8" width="120" height="38" rx="4" />
+        <text class="d-title" x="246" y="25" text-anchor="middle" style="font-size: 13px;">Bob</text>
+        <text class="d-sub" x="246" y="40" text-anchor="middle">WebSocket</text>
+
+        <!-- Connectors into shared runtime actor -->
+        <line
+          class="d-wire"
+          x1="74"
+          y1="46"
+          x2="74"
+          y2="65"
+          marker-end="url(#si-arrow-ink-l)"
+        />
+        <line
+          class="d-wire"
+          x1="246"
+          y1="46"
+          x2="246"
+          y2="65"
+          marker-end="url(#si-arrow-ink-l)"
+        />
+
+        <!-- Single shared runtime actor -->
+        <rect class="d-node-error d-node-dashed" x="14" y="68" width="292" height="136" rx="4" />
+        <text class="d-title" x="160" y="90" text-anchor="middle">Single runtime actor</text>
+        <text class="d-sub" x="160" y="106" text-anchor="middle">
+          shared mailbox · all state &amp; callbacks
+        </text>
+
+        <!-- Crash X on outer actor box -->
+        <line class="d-crash-mark" x1="298" y1="62" x2="310" y2="74" />
+        <line class="d-crash-mark" x1="310" y1="62" x2="298" y2="74" />
+
+        <!-- Internal hairline dividers (no nested cards) -->
+        <line x1="28" y1="118" x2="292" y2="118" stroke="var(--diagram-error-border)" stroke-width="1" />
+        <line
+          x1="160"
+          y1="126"
+          x2="160"
+          y2="194"
+          stroke="var(--diagram-error-border)"
+          stroke-width="1"
+          stroke-dasharray="3 3"
+        />
+
+        <!-- Alice side inside shared actor -->
+        <text class="d-label" x="88" y="140" text-anchor="middle">Alice</text>
+        <text class="d-code" x="88" y="155" text-anchor="middle">poll:demo</text>
+        <rect class="d-pill-error" x="48" y="165" width="80" height="24" rx="3" />
+        <text class="d-error-text" x="88" y="181" text-anchor="middle">panic!</text>
+
+        <!-- Blast radius arrow across to Bob -->
+        <line
+          class="d-cascade-arrow"
+          x1="132"
+          y1="177"
+          x2="176"
+          y2="177"
+          marker-end="url(#si-arrow-err)"
+        />
+
+        <!-- Bob side inside shared actor -->
+        <text class="d-label" x="232" y="140" text-anchor="middle">Bob</text>
+        <text class="d-code" x="232" y="155" text-anchor="middle">poll:demo</text>
+        <text class="d-error-text" x="232" y="181" text-anchor="middle">blocked / killed</text>
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-error" x="14" y="228" width="292" height="38" rx="4" />
+        <text class="d-error-text" x="160" y="251" text-anchor="middle">
+          One crash or slow callback hits Bob too
+        </text>
+      </svg>
+    </div>
+
+    <!-- Panel 2: After (per-socket & per-topic processes) -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">After: process boundaries</p>
+      <svg
+        viewBox="0 0 320 278"
+        role="img"
+        aria-labelledby="si-after-title si-after-desc"
+      >
+        <title id="si-after-title">After: isolated socket, transport, and topic worker processes</title>
+        <desc id="si-after-desc">
+          A Router sits above isolated lanes for Alice and Bob. Each connection has its own
+          WebSocket transport process, socket actor, and poll:demo topic worker. When Alice's
+          poll:demo worker crashes, her topic closes alone while Bob's connection keeps running.
+        </desc>
+
+        <!-- Top row: Alice Transport, Router, Bob Transport -->
+        <rect class="d-node" x="8" y="8" width="104" height="36" rx="4" />
+        <text class="d-title" x="60" y="24" text-anchor="middle" style="font-size: 12.5px;">Alice WS</text>
+        <text class="d-sub" x="60" y="38" text-anchor="middle" style="font-size: 10.5px;">transport</text>
+
+        <rect class="d-node-info" x="122" y="8" width="76" height="36" rx="4" />
+        <text class="d-title" x="160" y="24" text-anchor="middle" style="font-size: 12.5px;">Router</text>
+        <text class="d-sub" x="160" y="38" text-anchor="middle" style="font-size: 10.5px;">broadcasts</text>
+
+        <rect class="d-node-success" x="208" y="8" width="104" height="36" rx="4" />
+        <text class="d-title" x="260" y="24" text-anchor="middle" style="font-size: 12.5px;">Bob WS</text>
+        <text class="d-sub" x="260" y="38" text-anchor="middle" style="font-size: 10.5px;">transport</text>
+
+        <!-- Transport -> Socket vertical wires -->
+        <line class="d-tree-branch" x1="60" y1="44" x2="60" y2="66" />
+        <line class="d-tree-branch" x1="260" y1="44" x2="260" y2="66" />
+
+        <!-- Router -> both Sockets branch -->
+        <path class="d-tree-branch" d="M 160 44 V 55 M 118 55 H 202 M 118 55 V 66 M 202 55 V 66" />
+
+        <!-- Process isolation boundary between Alice and Bob -->
+        <line class="d-lifeline-dead" x1="160" y1="68" x2="160" y2="210" />
+
+        <!-- Row 2: Socket actors -->
+        <rect class="d-node" x="8" y="66" width="138" height="46" rx="4" />
+        <text class="d-title" x="77" y="86" text-anchor="middle" style="font-size: 13px;">Alice's Socket</text>
+        <text class="d-sub" x="77" y="102" text-anchor="middle">protocol · refs</text>
+
+        <rect class="d-node-success" x="174" y="66" width="138" height="46" rx="4" />
+        <text class="d-title" x="243" y="86" text-anchor="middle" style="font-size: 13px;">Bob's Socket</text>
+        <text class="d-sub" x="243" y="102" text-anchor="middle">protocol · refs</text>
+
+        <!-- Socket -> Topic worker wires -->
+        <line class="d-tree-branch" x1="77" y1="112" x2="77" y2="138" />
+        <line class="d-tree-branch" x1="243" y1="112" x2="243" y2="138" />
+
+        <!-- Row 3: Topic workers -->
+        <rect class="d-node-error d-node-dashed" x="8" y="138" width="138" height="66" rx="4" />
+        <text class="d-code-title" x="77" y="158" text-anchor="middle">poll:demo</text>
+        <text class="d-sub" x="77" y="174" text-anchor="middle">topic worker</text>
+        <text class="d-error-text" x="77" y="193" text-anchor="middle">crashes alone</text>
+
+        <!-- Crash X on Alice's topic worker only -->
+        <line class="d-crash-mark" x1="138" y1="132" x2="150" y2="144" />
+        <line class="d-crash-mark" x1="150" y1="132" x2="138" y2="144" />
+
+        <rect class="d-node-success" x="174" y="138" width="138" height="66" rx="4" />
+        <text class="d-code-title" x="243" y="158" text-anchor="middle">poll:demo</text>
+        <text class="d-sub" x="243" y="174" text-anchor="middle">topic worker</text>
+        <text class="d-success-text" x="243" y="193" text-anchor="middle">keeps running</text>
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-success" x="14" y="228" width="292" height="38" rx="4" />
+        <text class="d-success-text" x="160" y="251" text-anchor="middle">
+          Alice rejoins poll:demo; Bob never notices
+        </text>
+      </svg>
+    </div>
+  </div>
+
+  <figcaption>
+    Splitting the single runtime actor into per-socket and per-topic processes isolates failures.
+    Each channel connection runs across a WebSocket transport, a socket actor, and a worker per
+    joined topic under the shared router.
+  </figcaption>
+</figure>

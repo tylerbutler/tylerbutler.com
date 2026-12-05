@@ -1,0 +1,158 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram article-diagram--single" id="do-hibernation-diagram">
+  <svg
+    viewBox="0 0 540 548"
+    role="img"
+    aria-labelledby="doh-title doh-desc"
+  >
+    <title id="doh-title">Durable Object hibernation, state attachment, and heartbeat restore</title>
+    <desc id="doh-desc">
+      Sequence diagram comparing a hibernatable WebSocket on the left and a Cloudflare Durable
+      Object on the right. Step 1: Durable Object 1 has 40 seconds left on the heartbeat budget,
+      sets an alarm, and writes its serialized protocol state to the WebSocket via
+      serializeAttachment. Step 2: When the match goes quiet, Cloudflare evicts Durable Object 1
+      from memory while the WebSocket stays open and holds the attachment across 30 seconds of
+      sleep. Step 3: A message or alarm constructs a fresh Durable Object 2 with empty fields. Step
+      4: Durable Object 2 calls deserializeAttachment and bridge.restore, subtracting elapsed sleep
+      time so 10 seconds remain (or dropping the phone if the alarm fires after 40 seconds).
+    </desc>
+
+    <defs>
+      <marker
+        id="doh-arrow-accent"
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6.5"
+        markerHeight="6.5"
+        orient="auto"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-accent)" />
+      </marker>
+    </defs>
+
+    <!-- Lifelines header -->
+    <g>
+      <rect class="d-node" x="48" y="10" width="184" height="48" rx="4" />
+      <text class="d-title" x="140" y="31" text-anchor="middle">WebSocket</text>
+      <text class="d-sub" x="140" y="48" text-anchor="middle">Cloudflare edge · stays open</text>
+
+      <rect class="d-node" x="336" y="10" width="184" height="48" rx="4" />
+      <text class="d-title" x="428" y="31" text-anchor="middle">Durable Object #1</text>
+      <text class="d-sub" x="428" y="48" text-anchor="middle">in-memory instance</text>
+    </g>
+
+    <!-- Base lifelines -->
+    <line class="d-lifeline" x1="140" y1="58" x2="140" y2="492" />
+    <line class="d-lifeline" x1="428" y1="58" x2="428" y2="184" />
+    <line class="d-lifeline-dead" x1="428" y1="194" x2="428" y2="276" />
+    <line class="d-lifeline" x1="428" y1="324" x2="428" y2="492" />
+
+    <!-- Step 1: Active DO #1 checkpoints to WebSocket attachment & sets alarm -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="92" r="11" />
+      <text class="d-step-num" x="22" y="96" text-anchor="middle">1</text>
+
+      <circle cx="428" cy="84" r="5" fill="var(--diagram-accent)" />
+      <line class="d-owner-thread" x1="428" y1="84" x2="428" y2="128" />
+
+      <text class="d-label" x="412" y="84" text-anchor="end">heartbeat budget: 40s left</text>
+      <text class="d-sub" x="412" y="100" text-anchor="end">schedules DO alarm (+40s)</text>
+
+      <path
+        class="d-owner-thread"
+        d="M 428 128 L 151 128"
+        marker-end="url(#doh-arrow-accent)"
+      />
+      <text class="d-code-accent" x="284" y="121" text-anchor="middle">serializeAttachment()</text>
+    </g>
+
+    <!-- Step 2: Hibernation band — DO #1 evicted, WebSocket holds state -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="212" r="11" />
+      <text class="d-step-num" x="22" y="216" text-anchor="middle">2</text>
+
+      <!-- Subtle hibernation window band covering DO side -->
+      <rect class="d-sleep-band" x="162" y="164" width="358" height="92" rx="4" />
+
+      <!-- Eviction marker on DO #1 lifeline -->
+      <rect class="d-pill-error" x="234" y="172" width="174" height="24" rx="3" />
+      <text class="d-error-text" x="321" y="188" text-anchor="middle">DO #1 evicted from memory</text>
+      <line class="d-crash-mark" x1="419" y1="175" x2="437" y2="193" />
+      <line class="d-crash-mark" x1="437" y1="175" x2="419" y2="193" />
+
+      <text class="d-label" x="286" y="223" text-anchor="middle">30s elapse while hibernating</text>
+      <text class="d-note" x="286" y="240" text-anchor="middle">
+        instance fields wiped; socket stays open
+      </text>
+
+      <!-- Gold state thread stays alive on WebSocket across sleep -->
+      <line class="d-owner-thread" x1="140" y1="128" x2="140" y2="358" />
+      <rect class="d-pill-accent" x="42" y="200" width="86" height="24" rx="3" />
+      <text class="d-accent-text" x="85" y="216" text-anchor="middle">holds state</text>
+    </g>
+
+    <!-- Step 3: Next message or alarm constructs fresh DO #2 -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="300" r="11" />
+      <text class="d-step-num" x="22" y="304" text-anchor="middle">3</text>
+
+      <text class="d-note" x="324" y="304" text-anchor="end">woken by message or alarm</text>
+      <rect class="d-node-success d-node-dashed" x="336" y="276" width="184" height="48" rx="4" />
+      <text class="d-title" x="428" y="297" text-anchor="middle">Durable Object #2</text>
+      <text class="d-sub" x="428" y="314" text-anchor="middle">fresh instance · empty fields</text>
+    </g>
+
+    <!-- Step 4: Deserialize attachment & subtract elapsed sleep time -->
+    <g>
+      <circle class="d-step-badge" cx="22" cy="390" r="11" />
+      <text class="d-step-num" x="22" y="394" text-anchor="middle">4</text>
+
+      <path
+        class="d-owner-transfer"
+        d="M 140 358 L 417 358"
+        marker-end="url(#doh-arrow-accent)"
+      />
+      <text class="d-code-accent" x="284" y="351" text-anchor="middle">deserializeAttachment()</text>
+
+      <line class="d-owner-thread" x1="428" y1="358" x2="428" y2="492" />
+      <text class="d-code" x="412" y="387" text-anchor="end">
+        restore(state, now, now - savedAt)
+      </text>
+
+      <!-- Two outcomes -->
+      <rect class="d-pill-success" x="158" y="407" width="254" height="30" rx="4" />
+      <text class="d-success-text" x="285" y="426" text-anchor="middle">
+        40s − 30s = 10s left → channel resumes
+      </text>
+
+      <rect class="d-pill-error" x="158" y="445" width="254" height="30" rx="4" />
+      <text class="d-error-text" x="285" y="464" text-anchor="middle">
+        elapsed ≥ 40s (alarm) → phone dropped
+      </text>
+    </g>
+
+    <!-- Legend -->
+    <g transform="translate(0, 510)">
+      <line x1="20" y1="0" x2="520" y2="0" stroke="var(--diagram-border)" stroke-width="1" />
+
+      <line class="d-owner-thread" x1="42" y1="20" x2="68" y2="20" />
+      <text class="d-sub" x="76" y="24">protocol state</text>
+
+      <line class="d-owner-transfer" x1="184" y1="20" x2="212" y2="20" />
+      <text class="d-sub" x="220" y="24">restore from attachment</text>
+
+      <line class="d-lifeline-dead" x1="382" y1="20" x2="410" y2="20" />
+      <text class="d-sub" x="418" y="24">object evicted</text>
+    </g>
+  </svg>
+
+  <figcaption>
+    Protocol state follows the highlighted path across hibernation. Cloudflare keeps the WebSocket
+    and its serialized attachment alive while the Durable Object is evicted, then a fresh instance
+    subtracts the elapsed sleep time from each connection's heartbeat deadline on wake.
+  </figcaption>
+</figure>

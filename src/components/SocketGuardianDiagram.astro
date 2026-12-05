@@ -1,0 +1,165 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram" id="socket-guardian-diagram">
+  <div class="article-diagram-split">
+    <!-- Panel 1: Router dies first -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">Router dies first</p>
+      <svg
+        viewBox="0 0 300 250"
+        role="img"
+        aria-labelledby="sg-router-title sg-router-desc"
+      >
+        <title id="sg-router-title">Guardian kills a stuck socket when the router dies</title>
+        <desc id="sg-router-desc">
+          An unlinked guardian holds one-way monitors on both the router and Bob's socket. When
+          the router crashes, BEAM delivers a DOWN message to the guardian, which immediately calls
+          process.kill on Bob's socket even if its update callback is blocked.
+        </desc>
+
+        <defs>
+          <marker
+            id="sg-arrow-err-l"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-error)" />
+          </marker>
+        </defs>
+
+        <!-- Top nodes -->
+        <rect class="d-node-error d-node-dashed" x="12" y="14" width="116" height="48" rx="4" />
+        <text class="d-title" x="70" y="34" text-anchor="middle" style="font-size: 13px;">Router</text>
+        <text class="d-error-text" x="70" y="51" text-anchor="middle">crashes</text>
+        <line class="d-crash-mark" x1="120" y1="8" x2="132" y2="20" />
+        <line class="d-crash-mark" x1="132" y1="8" x2="120" y2="20" />
+
+        <rect class="d-node-error d-node-dashed" x="172" y="14" width="116" height="48" rx="4" />
+        <text class="d-title" x="230" y="34" text-anchor="middle" style="font-size: 13px;">Bob's Socket</text>
+        <text class="d-sub" x="230" y="51" text-anchor="middle">stuck in update</text>
+
+        <!-- Guardian -->
+        <rect class="d-node-accent" x="82" y="126" width="136" height="48" rx="4" />
+        <text class="d-title" x="150" y="146" text-anchor="middle" style="font-size: 13px;">Guardian</text>
+        <text class="d-sub" x="150" y="163" text-anchor="middle">unlinked · 2 monitors</text>
+
+        <!-- Router -> Guardian: DOWN -->
+        <path
+          class="d-cascade-arrow"
+          d="M 70 62 L 116 121"
+          marker-end="url(#sg-arrow-err-l)"
+        />
+        <text class="d-error-text" x="80" y="99" text-anchor="end">DOWN</text>
+
+        <!-- Guardian -> Socket: process.kill -->
+        <path
+          class="d-kill-arrow"
+          d="M 184 126 L 227 67"
+          marker-end="url(#sg-arrow-err-l)"
+        />
+        <text class="d-code" x="218" y="99" text-anchor="start" style="fill: var(--diagram-error-ink);">
+          kill(pid)
+        </text>
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-accent" x="12" y="198" width="276" height="38" rx="4" />
+        <text class="d-accent-text" x="150" y="221" text-anchor="middle" style="font-size: 12px;">
+          Blocked socket killed; no orphan left
+        </text>
+      </svg>
+    </div>
+
+    <!-- Panel 2: Socket dies first -->
+    <div class="article-diagram-panel">
+      <p class="article-diagram-panel-title">Socket dies first</p>
+      <svg
+        viewBox="0 0 300 250"
+        role="img"
+        aria-labelledby="sg-socket-title sg-socket-desc"
+      >
+        <title id="sg-socket-title">Guardian exits cleanly when the socket dies</title>
+        <desc id="sg-socket-desc">
+          When Bob's socket crashes first, BEAM delivers a DOWN message to the guardian, which
+          exits cleanly. Because monitors are one-way rather than links, the router receives no
+          exit signal and other sockets stay connected.
+        </desc>
+
+        <defs>
+          <marker
+            id="sg-arrow-err-r"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-error)" />
+          </marker>
+          <marker
+            id="sg-arrow-muted"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="5.5"
+            markerHeight="5.5"
+            orient="auto"
+          >
+            <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-muted)" />
+          </marker>
+        </defs>
+
+        <!-- Top nodes -->
+        <rect class="d-node-success" x="12" y="14" width="116" height="48" rx="4" />
+        <text class="d-title" x="70" y="34" text-anchor="middle" style="font-size: 13px;">Router</text>
+        <text class="d-success-text" x="70" y="51" text-anchor="middle">stays alive</text>
+
+        <rect class="d-node-error d-node-dashed" x="172" y="14" width="116" height="48" rx="4" />
+        <text class="d-title" x="230" y="34" text-anchor="middle" style="font-size: 13px;">Bob's Socket</text>
+        <text class="d-error-text" x="230" y="51" text-anchor="middle">crashes</text>
+        <line class="d-crash-mark" x1="280" y1="8" x2="292" y2="20" />
+        <line class="d-crash-mark" x1="292" y1="8" x2="280" y2="20" />
+
+        <!-- Guardian -->
+        <rect class="d-node d-node-dashed" x="82" y="126" width="136" height="48" rx="4" />
+        <text class="d-title" x="150" y="146" text-anchor="middle" style="font-size: 13px;">Guardian</text>
+        <text class="d-sub" x="150" y="163" text-anchor="middle">exits cleanly (Nil)</text>
+
+        <!-- Guardian -> Router: one-way monitor only -->
+        <path
+          class="d-monitor-line"
+          d="M 116 126 L 73 67"
+          marker-end="url(#sg-arrow-muted)"
+        />
+        <text class="d-sub" x="83" y="95" text-anchor="end">monitor</text>
+        <text class="d-note" x="83" y="109" text-anchor="end">(one-way)</text>
+
+        <!-- Socket -> Guardian: DOWN -->
+        <path
+          class="d-cascade-arrow"
+          d="M 230 62 L 184 121"
+          marker-end="url(#sg-arrow-err-r)"
+        />
+        <text class="d-error-text" x="220" y="99" text-anchor="start">DOWN</text>
+
+        <!-- Outcome pill -->
+        <rect class="d-pill-success" x="12" y="198" width="276" height="38" rx="4" />
+        <text class="d-success-text" x="150" y="221" text-anchor="middle">
+          Router untouched; other sockets stay up
+        </text>
+      </svg>
+    </div>
+  </div>
+
+  <figcaption>
+    Each socket's guardian watches exact PIDs through one-way monitors instead of bidirectional
+    links: a router crash kills even a blocked socket, while a socket crash never propagates back to
+    the router.
+  </figcaption>
+</figure>

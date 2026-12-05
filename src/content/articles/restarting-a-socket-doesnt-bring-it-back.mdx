@@ -1,18 +1,20 @@
 ---
 title: "Restarting a socket doesn't bring it back"
-date: '2026-11-25T18:35:00-08:00'
+date: '2026-12-01T10:00:00-08:00'
 slug: restarting-a-socket-doesnt-bring-it-back
-draft: true
 tags:
 - gleam
 - beryl
 ---
 
+import BerylSupervisionTreeDiagram from "../../components/BerylSupervisionTreeDiagram.astro";
+import SocketGuardianDiagram from "../../components/SocketGuardianDiagram.astro";
+
 For most of [beryl][], losing state in a crash is fine. When a socket crashes, I *want* its state gone, and I want the
 client to build a new one. That meant working out what beryl's supervisors should do when a socket dies. The answer is:
 almost nothing.
 
-<!--more-->
+{/* more */}
 
 > [!NOTE]
 > This post assumes you know the basics of OTP, such as processes and supervisors. If you'd like a refresher, Learn You
@@ -135,6 +137,8 @@ so linking Bob's socket to the router would also work in reverse: a crash in his
 every other connection with it. Monitors only go one way. The router dying gets Bob's socket killed, and Bob's socket
 dying never reaches the router.
 
+<SocketGuardianDiagram />
+
 A socket killed this way skips its `Closed` and `on_terminate` callbacks, which is fine: the router that would have
 delivered any broadcasts or cleanup updates from them is already gone. The presence actor cleans up through its own
 monitor, and the transport closes the WebSocket when it sees the router go down. The guardian costs one extra process
@@ -145,15 +149,7 @@ it that way.
 
 The supervision tree today looks like this:
 
-```text
-beryl internal supervisor (one-for-one, 3 restarts / 5 seconds)
-|- socket factory supervisor (Permanent)
-|  `- socket actor (one per connection, Temporary)
-|     `- topic worker supervisor (channel layer only)
-|        `- topic worker (one per joined topic, Temporary)
-|- router actor (Transient)
-`- limiter supervisor (optional)
-```
+<BerylSupervisionTreeDiagram />
 
 - If a topic worker dies, that topic closes and the client rejoins it.
 - If a socket actor dies, that connection closes and the client reconnects.

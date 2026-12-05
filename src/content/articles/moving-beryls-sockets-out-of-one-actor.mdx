@@ -1,18 +1,19 @@
 ---
 title: "Moving beryl's sockets out of one actor"
-date: '2026-11-25T18:33:00-08:00'
+date: '2026-11-29T10:00:00-08:00'
 slug: moving-beryls-sockets-out-of-one-actor
-draft: true
 tags:
 - gleam
 - beryl
 ---
 
+import SocketIsolationDiagram from "../../components/SocketIsolationDiagram.astro";
+
 In [beryl][], a crash in Alice's code used to be Bob's problem. Every socket in a beryl instance shared _one_ actor, so
 beryl had to catch any panic before it took down the whole room. Giving each socket its own process fixed that, though
 it meant rewriting beryl's runtime -- and giving up some ordering I'd been getting for free without realizing it.
 
-<!--more-->
+{/* more */}
 
 > [!NOTE]
 > This post assumes you know the basics of OTP, such as processes and supervisors. If you'd like a refresher, Learn You
@@ -81,6 +82,8 @@ joins):
 
 Above them sits the **router**, one actor for the beryl instance. It tracks the local sockets and which topics each one
 has joined, and sends broadcasts out to them.
+
+<SocketIsolationDiagram />
 
 In the poll, the vote handler runs in Alice's topic worker. When Alice votes, her worker asks the application's `store`
 actor to record the vote, replies to her with the new totals, and broadcasts them to everyone else on the topic.

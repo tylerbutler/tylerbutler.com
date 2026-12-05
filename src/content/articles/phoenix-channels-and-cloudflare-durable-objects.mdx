@@ -1,12 +1,14 @@
 ---
 title: 'Phoenix Channels in a Cloudflare Durable Object'
-date: '2026-11-27T12:53:00-08:00'
+date: '2026-12-03T10:00:00-08:00'
 slug: phoenix-channels-and-cloudflare-durable-objects
-draft: true
 tags:
 - gleam
 - beryl
 ---
+
+import BerylProtocolLoopDiagram from "../../components/BerylProtocolLoopDiagram.astro";
+import DurableObjectHibernationDiagram from "../../components/DurableObjectHibernationDiagram.astro";
 
 I've been building an outdoor multiplayer game for phones that runs on Cloudflare. Each match is a Durable Object, and
 every phone in the match keeps a WebSocket open to it.
@@ -14,6 +16,8 @@ every phone in the match keeps a WebSocket open to it.
 The game's connections used my own protocol. It authenticated, reconnected, and retried commands, but it had no
 heartbeat, so the server couldn't tell a quiet phone from one that had dropped off the network.
 [beryl][beryl], my library for type-safe channels over WebSockets, already did all of this, and better.
+
+{/* more */}
 
 I wanted the game to speak [Phoenix Channels][channels] instead. It's the real-time messaging layer from Elixir's
 Phoenix framework, and beryl is modeled on it. One WebSocket carries many channels, each named by a topic like
@@ -59,6 +63,8 @@ application code. You give it the current state, an input, and the time. It give
 actions to carry out in order. If that sounds familiar, it's the same loop as beryl's [socket API][elm], one level
 further down. beryl's BEAM runtime runs its channel lifecycle through the same core now, so the Durable Object and the
 BEAM follow one set of rules.
+
+<BerylProtocolLoopDiagram />
 
 The example's Gleam bridge sits between the core and the wire. It decodes Phoenix frames with
 [Roost](https://github.com/tylerbutler/roost), my Gleam library for the Phoenix wire format, and turns them into
@@ -177,6 +183,8 @@ time since the save -- that's the `now - attachment.savedAt` in the constructor 
 and slept for 30 wakes up with 10, and one that slept longer than its time left wakes up with none and gets dropped. The
 object also sets a [Durable Object alarm][alarms] for the earliest deadline. If a phone stops sending heartbeats while
 the match is hibernating, the alarm wakes the object up and the phone gets dropped on time.
+
+<DurableObjectHibernationDiagram />
 
 Some things can't come back. If the old instance had work in flight that the new one can't finish, the core asks the
 client to rejoin, which means authorizing again and getting a fresh snapshot. If an attachment doesn't validate, the

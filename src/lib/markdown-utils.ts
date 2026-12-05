@@ -176,6 +176,7 @@ function renderMdxEmbeds(markdownContent: string): string {
   return markdownContent
     .replace(/^import \{ YouTube \} from "astro-embed";\s*$/gm, "")
     .replace(/^import [A-Za-z0-9_]+ from "[^"]+\.astro";\s*$/gm, "")
+    .replace(/^<[A-Z][A-Za-z0-9]*Diagram\s*\/>\s*$/gm, "")
     .replace(
       /<SharedPollDemo\s*\/>/g,
       "[Try the shared poll](/what-if-we-applied-the-elm-architecture-to-sockets/#shared-poll-demo).",

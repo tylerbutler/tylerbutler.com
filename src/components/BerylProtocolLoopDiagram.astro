@@ -1,0 +1,171 @@
+---
+import "../lib/styles/diagrams.css";
+---
+
+<figure class="article-diagram article-diagram--single" id="beryl-protocol-loop-diagram">
+  <svg
+    viewBox="0 0 580 326"
+    role="img"
+    aria-labelledby="bpl-title bpl-desc"
+  >
+    <title id="bpl-title">beryl_protocol pure state machine and Worker I/O loop</title>
+    <desc id="bpl-desc">
+      Data flow showing a Phoenix WebSocket frame entering the Roost bridge, which decodes it into
+      Join, Leave, Heartbeat, or Message inputs. Those inputs and the current time enter
+      beryl_protocol, a pure Gleam state machine with no I/O that compiles to both Erlang and
+      JavaScript. It returns the next state and an ordered list of actions, which the Durable
+      Object worker runs in sequence (SendText, Authorize, Deliver, checkpoint) and answers back
+      using typed operation handles.
+    </desc>
+
+    <defs>
+      <marker
+        id="bpl-arrow-ink"
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-ink)" />
+      </marker>
+      <marker
+        id="bpl-arrow-accent"
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--diagram-accent)" />
+      </marker>
+    </defs>
+
+    <!-- Incoming WebSocket frame -->
+    <text class="d-sub" x="73" y="20" text-anchor="middle">Phoenix WS frame</text>
+    <line
+      class="d-wire"
+      x1="73"
+      y1="26"
+      x2="73"
+      y2="52"
+      marker-end="url(#bpl-arrow-ink)"
+    />
+
+    <!-- Stage 1: Roost bridge -->
+    <rect class="d-node" x="6" y="56" width="134" height="104" rx="4" />
+    <text class="d-title" x="73" y="79" text-anchor="middle" style="font-size: 13.5px;">
+      Roost bridge
+    </text>
+    <text class="d-sub" x="73" y="96" text-anchor="middle">decodes wire frame</text>
+    <text class="d-code" x="73" y="121" text-anchor="middle" style="font-size: 11px;">
+      Join · Leave
+    </text>
+    <text class="d-code" x="73" y="138" text-anchor="middle" style="font-size: 11px;">
+      Heartbeat · Message
+    </text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line
+      class="d-wire"
+      x1="140"
+      y1="108"
+      x2="177"
+      y2="108"
+      marker-end="url(#bpl-arrow-ink)"
+    />
+    <text class="d-sub" x="159" y="98" text-anchor="middle" style="font-size: 10.5px;">input</text>
+    <text class="d-sub" x="159" y="123" text-anchor="middle" style="font-size: 10.5px;">+ now</text>
+
+    <!-- Stage 2: beryl_protocol (pure core) -->
+    <rect class="d-node-accent" x="182" y="42" width="188" height="132" rx="4" />
+    <text class="d-kicker" x="276" y="62" text-anchor="middle">PURE GLEAM · NO I/O</text>
+    <text
+      class="d-code-title"
+      x="276"
+      y="85"
+      text-anchor="middle"
+      style="fill: var(--diagram-accent);"
+    >
+      beryl_protocol
+    </text>
+    <text class="d-sub" x="276" y="107" text-anchor="middle">state × input × now</text>
+    <text class="d-code" x="276" y="125" text-anchor="middle" style="font-size: 11px;">
+      → (next_state, actions)
+    </text>
+    <line
+      x1="202"
+      y1="140"
+      x2="350"
+      y2="140"
+      stroke="var(--diagram-accent-border)"
+      stroke-width="1"
+    />
+    <text class="d-sub" x="276" y="159" text-anchor="middle">compiles to Erlang &amp; JS</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <line
+      class="d-owner-thread"
+      x1="370"
+      y1="108"
+      x2="419"
+      y2="108"
+      marker-end="url(#bpl-arrow-accent)"
+      style="stroke-width: 2.2;"
+    />
+    <text class="d-accent-text" x="396" y="97" text-anchor="middle" style="font-size: 10.5px;">
+      actions
+    </text>
+
+    <!-- Stage 3: DO Worker loop -->
+    <rect class="d-node-info" x="424" y="42" width="150" height="132" rx="4" />
+    <text class="d-title" x="499" y="64" text-anchor="middle" style="font-size: 13.5px;">
+      DO Worker
+    </text>
+    <text class="d-sub" x="499" y="81" text-anchor="middle">runs I/O in order</text>
+    <text class="d-code" x="499" y="104" text-anchor="middle" style="font-size: 11.5px;">SendText</text>
+    <text class="d-code" x="499" y="121" text-anchor="middle" style="font-size: 11.5px;">Authorize</text>
+    <text class="d-code" x="499" y="138" text-anchor="middle" style="font-size: 11.5px;">Deliver</text>
+    <text class="d-code" x="499" y="155" text-anchor="middle" style="font-size: 11.5px;">
+      checkpoint()
+    </text>
+
+    <!-- Typed handle feedback loop: Worker -> beryl_protocol -->
+    <path
+      class="d-wire"
+      d="M 499 174 L 499 208 Q 499 216 491 216 L 284 216 Q 276 216 276 208 L 276 180"
+      marker-end="url(#bpl-arrow-ink)"
+    />
+    <text class="d-code" x="388" y="207" text-anchor="middle" style="font-size: 11.5px;">
+      join_accepted / reply
+    </text>
+    <text class="d-note" x="388" y="233" text-anchor="middle">
+      answers pending work via typed operation handle
+    </text>
+
+    <!-- Shared runtime footer -->
+    <line x1="14" y1="256" x2="566" y2="256" stroke="var(--diagram-border)" stroke-width="1" />
+
+    <rect class="d-node" x="16" y="272" width="222" height="42" rx="4" />
+    <text class="d-title" x="127" y="290" text-anchor="middle" style="font-size: 12.5px;">
+      BEAM runtime
+    </text>
+    <text class="d-sub" x="127" y="305" text-anchor="middle">OTP actors &amp; sockets</text>
+
+    <text class="d-accent-text" x="290" y="297" text-anchor="middle">same core</text>
+
+    <rect class="d-node-info" x="342" y="272" width="222" height="42" rx="4" />
+    <text class="d-title" x="453" y="290" text-anchor="middle" style="font-size: 12.5px;">
+      Cloudflare Durable Object
+    </text>
+    <text class="d-sub" x="453" y="305" text-anchor="middle">JS worker + hibernatable WS</text>
+  </svg>
+
+  <figcaption>
+    <code>beryl_protocol</code> owns only the channel state machine, with no sockets, clocks, or
+    side effects. Both beryl's BEAM runtime and the Durable Object worker drive the same core and
+    carry out its ordered action list.
+  </figcaption>
+</figure>
